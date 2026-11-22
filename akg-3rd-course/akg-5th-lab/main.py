@@ -1,7 +1,6 @@
 import argparse
 import json
 import os
-import shlex
 import time
 
 import numpy as np
@@ -18,6 +17,7 @@ HELP = """Команды:
                                   set lights.0.intensity [5,5,5]
                                   set materials.glass.ior 1.33
                                   set objects.6.position [0,0.5,0]
+                         добавить: set objects.8 {...}, удалить: set objects.8 null
   render                 построить изображение (PPM + PNG)
   probe x y              абсолютная яркость в пикселе (x, y)
   bench [N]              сравнить brute / bvh / embree на N первичных лучах
@@ -45,7 +45,13 @@ def set_value(config, path, value):
         node = node[int(key)] if isinstance(node, list) else node.setdefault(key, {})
     last = keys[-1]
     if isinstance(node, list):
-        node[int(last)] = value
+        index = int(last)
+        if index == len(node):
+            node.append(value)
+        elif value is None:
+            node.pop(index)
+        else:
+            node[index] = value
     else:
         node[last] = value
 
@@ -138,7 +144,7 @@ class App:
             print("  %-7s совпадение треугольников с brute: %.3f %%, max |dt| = %.2e" % (name, same, dt))
 
     def execute(self, line):
-        parts = shlex.split(line)
+        parts = line.split()
         if not parts:
             return True
         cmd, args = parts[0], parts[1:]
@@ -149,8 +155,9 @@ class App:
         elif cmd == "show":
             self.show(args[0] if args else None)
         elif cmd == "set":
-            set_value(self.scene.config, args[0], parse_value(" ".join(args[1:])))
-            print("  %s = %s" % (args[0], " ".join(args[1:])))
+            path, text = line.split(None, 2)[1:]
+            set_value(self.scene.config, path, parse_value(text.strip()))
+            print("  %s = %s" % (path, text.strip()))
         elif cmd == "render":
             self.render()
         elif cmd == "probe":
@@ -173,11 +180,15 @@ class App:
                 line = input("lab5> ")
             except EOFError:
                 break
-            try:
-                if not self.execute(line):
-                    break
-            except (KeyError, IndexError, ValueError) as error:
-                print("Ошибка:", error)
+            if not self.safe_execute(line):
+                break
+
+    def safe_execute(self, line):
+        try:
+            return self.execute(line)
+        except (KeyError, IndexError, ValueError, TypeError) as error:
+            print("Ошибка:", error, "- проверьте путь и значение (show, help)")
+            return True
 
 
 def main():
@@ -196,7 +207,7 @@ def main():
         with open(args.commands, encoding="utf-8") as f:
             for line in f:
                 print("lab5>", line.strip())
-                if not app.execute(line):
+                if not app.safe_execute(line):
                     return
         return
     if args.bench:
