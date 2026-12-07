@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Отчёт по лабораторной работе №5</title>
+<style>
+  @page { size: A4; margin: 20mm 15mm 20mm 25mm; }
+  @page :first { margin: 15mm 15mm 15mm 25mm; }
+  body {
+    font-family: "Liberation Serif", "Times New Roman", serif;
+    font-size: 13pt; line-height: 1.45; color: #000; background: #fff;
+    text-align: justify; hyphens: auto;
+  }
+  p { margin: 0 0 6pt; text-indent: 1.25cm; }
+  p.noindent, li p { text-indent: 0; }
+  h1 { font-size: 15pt; text-align: center; margin: 0 0 12pt; page-break-before: always; }
+  h2 { font-size: 13.5pt; margin: 14pt 0 6pt; page-break-after: avoid; }
+  ul, ol { margin: 0 0 6pt; padding-left: 1.6cm; }
+  li { margin-bottom: 2pt; }
+  code, pre { font-family: "Liberation Mono", monospace; font-size: 10pt; }
+  code { background: #f2f2f2; padding: 0 2px; }
+  pre {
+    background: #f6f6f6; border: 1px solid #ccc; padding: 6pt 8pt;
+    white-space: pre-wrap; text-align: left; line-height: 1.3;
+    page-break-inside: avoid; margin: 4pt 0 8pt;
+  }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 10pt; font-size: 11pt; page-break-inside: avoid; text-align: left; }
+  th, td { border: 1px solid #000; padding: 3pt 5pt; vertical-align: top; }
+  th { background: #eee; }
+  .caption { text-align: center; font-size: 11.5pt; margin: 2pt 0 10pt; text-indent: 0; }
+  .figure { text-align: center; page-break-inside: avoid; margin: 6pt 0; }
+
+  /* Титульный лист */
+  .title { height: 257mm; display: flex; flex-direction: column; text-align: center; }
+  .title p { text-indent: 0; text-align: center; margin: 0; }
+  .title .top { font-size: 13pt; line-height: 1.5; }
+  .title .mid { margin-top: 55mm; }
+  .title .mid .kind { font-size: 15pt; font-weight: bold; margin-bottom: 8pt; }
+  .title .mid .subj { font-size: 13pt; margin-bottom: 6pt; }
+  .title .mid .name { font-size: 16pt; font-weight: bold; }
+  .title .people { margin-top: auto; margin-left: auto; width: 85mm; text-align: left; }
+  .title .people p { text-align: left; }
+  .title .bottom { margin-top: 45mm; }
+
+  .toc { list-style: none; padding-left: 0; }
+  .toc li { display: flex; }
+  .toc li span.dots { flex: 1; border-bottom: 1px dotted #000; margin: 0 4pt 5pt; }
+  .toc li.sub { padding-left: 1cm; }
+  .formula { text-align: center; text-indent: 0; margin: 6pt 0 8pt; font-style: italic; }
+  .figure img { max-width: 100%; }
+  td.num, th.num { text-align: right; }
+</style>
+</head>
+<body>
+
+
+<!-- ====================== Титульный лист ====================== -->
+<section class="title">
+  <div class="top">
+    <p>Министерство науки и высшего образования Российской Федерации</p>
+    <p>Федеральное государственное автономное образовательное учреждение высшего образования</p>
+    <p><b>«Национальный исследовательский университет ИТМО»</b></p>
+    <p>Факультет программной инженерии и компьютерной техники</p>
+  </div>
+  <div class="mid">
+    <p class="kind">Отчёт по лабораторной работе №5</p>
+    <p class="subj">по дисциплине «Системы искусственного интеллекта»</p>
+    <p class="name">Модуль 2. Методы машинного обучения</p>
+    <p class="subj" style="margin-top:8pt">Тема: «Деревья решений»</p>
+  </div>
+  <div class="people">
+    <p><b>Выполнил:</b></p>
+    <p>студент группы P3319</p>
+    <p>Быков Лев</p>
+    <p style="margin-top:10pt"><b>Преподаватель:</b></p>
+    <p>Болдырева Елена Александровна</p>
+  </div>
+  <div class="bottom">
+    <p>г. Санкт-Петербург</p>
+    <p>2026</p>
+  </div>
+</section>
+
+<!-- ====================== Содержание ====================== -->
+<h1>Содержание</h1>
+<ul class="toc">
+  <li>1. Цель и задание</li>
+  <li>2. Набор данных и его статистика</li>
+  <li>3. Предварительная обработка и целевая метрика</li>
+  <li>4. Случайный отбор признаков</li>
+  <li>5. Реализация дерева решений</li>
+  <li>6. Построенное дерево</li>
+  <li>7. Оценка качества</li>
+  <li class="sub">7.1. Accuracy, Precision, Recall</li>
+  <li class="sub">7.2. Кривые AUC-ROC и AUC-PR</li>
+  <li class="sub">7.3. Влияние глубины дерева</li>
+  <li class="sub">7.4. Повторение со случайными наборами признаков</li>
+  <li>8. Выводы</li>
+  <li>Приложение А. Структура проекта</li>
+</ul>
+
+<!-- ====================== 1 ====================== -->
+<h1>1. Цель и задание</h1>
+
+<p><b>Цель работы</b> — реализовать построение многоветвистого дерева решений
+для бинарной классификации без готовых библиотек машинного обучения
+и оценить его качество метриками Accuracy, Precision, Recall и кривыми
+ROC и PR.</p>
+
+<p class="noindent"><b>Задание:</b></p>
+<ul>
+  <li>студентам с нечётным номером — датасет с оценками студентов
+      инженерного и педагогического факультетов; ввести метрику
+      «студент успешный / неуспешный» на основании грейда;</li>
+  <li>отобрать <b>случайным</b> образом √n признаков;</li>
+  <li>реализовать без сторонних библиотек построение дерева решений
+      (дерево не бинарное, можно использовать NumPy и Pandas, нельзя
+      реализовывать дерево списком списков) для бинарной классификации;</li>
+  <li>оценить алгоритм с помощью Accuracy, Precision и Recall;</li>
+  <li>построить кривые AUC-ROC и AUC-PR (метрики и кривые — без
+      библиотек).</li>
+</ul>
+
+<!-- ====================== 2 ====================== -->
+<h1>2. Набор данных и его статистика</h1>
+
+<p>Файл <code>students.csv</code> (Higher Education Students Performance
+Evaluation) содержит анкеты 145 студентов инженерного и педагогического
+факультетов и их итоговые оценки за курс. Столбцы: идентификатор студента,
+30 ответов анкеты, номер курса (<code>COURSE ID</code>) и итоговая оценка
+<code>GRADE</code>. Все ответы закодированы целыми числами от 1 до 6, это
+<b>категориальные</b> (часто порядковые) признаки. Для удобства столбцам даны
+короткие имена (таблица 1).</p>
+
+<div style="page-break-inside: avoid">
+<table style="font-size:10pt">
+  <tr><th>№</th><th>Имя</th><th>Вопрос анкеты</th><th>№</th><th>Имя</th><th>Вопрос анкеты</th></tr>
+  <tr><td>1</td><td>Age</td><td>возраст (18–21, 22–25, 26+)</td><td>17</td><td>StudyHours</td><td>часов самостоятельной учёбы в неделю</td></tr>
+  <tr><td>2</td><td>Sex</td><td>пол</td><td>18</td><td>ReadNonSci</td><td>чтение ненаучной литературы</td></tr>
+  <tr><td>3</td><td>HighSchool</td><td>тип оконченной школы</td><td>19</td><td>ReadSci</td><td>чтение научной литературы</td></tr>
+  <tr><td>4</td><td>Scholarship</td><td>размер стипендии</td><td>20</td><td>Seminars</td><td>посещение семинаров и конференций</td></tr>
+  <tr><td>5</td><td>Work</td><td>подработка</td><td>21</td><td>Projects</td><td>влияние проектов на успеваемость</td></tr>
+  <tr><td>6</td><td>Activity</td><td>занятия спортом/искусством</td><td>22</td><td>Attendance</td><td>посещение занятий</td></tr>
+  <tr><td>7</td><td>Partner</td><td>наличие партнёра</td><td>23</td><td>PrepWith</td><td>подготовка к экзаменам: один / с друзьями</td></tr>
+  <tr><td>8</td><td>Salary</td><td>доход</td><td>24</td><td>PrepWhen</td><td>подготовка: перед экзаменом / в течение семестра</td></tr>
+  <tr><td>9</td><td>Transport</td><td>транспорт до университета</td><td>25</td><td>Notes</td><td>ведение конспектов</td></tr>
+  <tr><td>10</td><td>Accommodation</td><td>тип жилья</td><td>26</td><td>Listening</td><td>внимание на занятиях</td></tr>
+  <tr><td>11</td><td>MotherEdu</td><td>образование матери</td><td>27</td><td>Discussion</td><td>дискуссии повышают интерес</td></tr>
+  <tr><td>12</td><td>FatherEdu</td><td>образование отца</td><td>28</td><td>FlipClass</td><td>полезность «перевёрнутого класса»</td></tr>
+  <tr><td>13</td><td>Siblings</td><td>число братьев и сестёр</td><td>29</td><td>GPA</td><td>средний балл за прошлый семестр</td></tr>
+  <tr><td>14</td><td>ParentStatus</td><td>семейное положение родителей</td><td>30</td><td>ExpectedGPA</td><td>ожидаемый средний балл при выпуске</td></tr>
+  <tr><td>15</td><td>MotherJob</td><td>профессия матери</td><td>31</td><td>Course</td><td>номер курса (COURSE ID, 1–9)</td></tr>
+  <tr><td>16</td><td>FatherJob</td><td>профессия отца</td><td>—</td><td>GRADE</td><td>итоговая оценка 0–7</td></tr>
+</table>
+<p class="caption">Таблица 1 — Признаки датасета</p>
+</div>
+
+<p>Описательная статистика (количество, среднее, стандартное отклонение,
+минимум, квартили, максимум, число уникальных значений) вычислена Pandas
+и приведена на рисунке 1. Все 145 значений присутствуют в каждом столбце.
+Признаки имеют от 2 до 9 значений, у <code>Course</code> их 9.</p>
+
+<div class="figure"><img src="../figures/02_stats_table.png" style="width:72%"></div>
+<p class="caption">Рисунок 1 — Описательная статистика признаков</p>
+
+<div class="figure"><img src="../figures/03_features.png"></div>
+<p class="caption">Рисунок 2 — Распределение значений признаков по классам (красный — неуспешные, зелёный — успешные)</p>
+
+<p>По рисунку 2 видно, что у большинства анкетных признаков распределения
+в двух классах похожи. Заметно различаются <code>GPA</code> (высокий
+прошлый средний балл — успешные), <code>ExpectedGPA</code>,
+<code>Sex</code> и особенно <code>Course</code>: студенты курсов 3–7 все
+успешны, курса 8 — все неуспешны.</p>
+
+<!-- ====================== 3 ====================== -->
+<h1>3. Предварительная обработка и целевая метрика</h1>
+
+<ol>
+  <li><b>Пропуски и дубликаты.</b> Пропусков нет, повторяющихся анкет
+      (без учёта идентификатора) нет.</li>
+  <li><b>Удаление идентификатора.</b> Столбец <code>STUDENT ID</code>
+      уникален для каждой строки и не несёт информации; более того, дерево
+      по такому признаку «запомнило» бы каждого студента. Он удалён.</li>
+  <li><b>Кодирование.</b> Все признаки уже закодированы целыми числами.
+      Дерево работает с ними как с категориями: каждое значение — отдельная
+      ветвь, поэтому дополнительное кодирование и масштабирование не
+      нужны.</li>
+  <li><b>Целевая метрика.</b> <code>GRADE</code> закодирован по турецкой
+      буквенной шкале: 0 — Fail, 1 — DD, 2 — DC, 3 — CC, 4 — CB, 5 — BB,
+      6 — BA, 7 — AA. Оценки DD и DC — «условный зачёт», CC
+      (2,0 из 4,0) — минимальная оценка, при которой курс засчитан
+      безусловно. Поэтому введена метрика</li>
+</ol>
+<p class="formula">Success = 1 (успешный), если GRADE ≥ 3 (CC и выше); иначе Success = 0.</p>
+<p class="noindent">Такой порог даёт почти сбалансированные классы:
+78 успешных (53,8 %) и 67 неуспешных (рисунок 3). Это удобно для
+обучения дерева и для интерпретации метрик.</p>
+
+<div class="figure"><img src="../figures/01_grade.png" style="width:90%"></div>
+<p class="caption">Рисунок 3 — Распределение GRADE и целевой переменной Success</p>
+
+<p>Данные разделены стратифицированно в пропорции 70/30 (seed = 42):
+102 студента в обучающей выборке (53,9 % успешных), 43 в тестовой
+(53,5 % успешных). Большая доля теста, чем 20 %, выбрана из-за малого
+объёма датасета: иначе в тесте было бы меньше 30 объектов.</p>
+
+<!-- ====================== 4 ====================== -->
+<h1>4. Случайный отбор признаков</h1>
+
+<p>Признаков после удаления идентификатора n = 31, отбирается
+⌊√31⌋ = 5. Индексы выбираются генератором
+<code>np.random.default_rng(42).choice(31, 5, replace=False)</code>.
+Выбраны: <b>HighSchool, ParentStatus, ReadSci, Attendance, Course</b>.</p>
+
+<p>Прирост информации Gain и GainRatio каждого признака в корне (по обучающей
+выборке) приведены в таблице 2. <code>Course</code> несёт более чем в 20 раз больше
+информации о классе, чем любой другой выбранный признак.</p>
+
+<div style="page-break-inside: avoid">
+<table>
+  <tr><th>Признак</th><th class="num">Gain</th><th class="num">Split</th><th class="num">GainRatio</th><th class="num">Значений</th></tr>
+  <tr><td>Course</td><td class="num">0,4425</td><td class="num">2,5372</td><td class="num">0,1744</td><td class="num">9</td></tr>
+  <tr><td>Attendance</td><td class="num">0,0182</td><td class="num">0,8338</td><td class="num">0,0218</td><td class="num">2</td></tr>
+  <tr><td>ParentStatus</td><td class="num">0,0111</td><td class="num">0,6006</td><td class="num">0,0185</td><td class="num">3</td></tr>
+  <tr><td>HighSchool</td><td class="num">0,0193</td><td class="num">1,1887</td><td class="num">0,0163</td><td class="num">3</td></tr>
+  <tr><td>ReadSci</td><td class="num">0,0064</td><td class="num">1,1643</td><td class="num">0,0055</td><td class="num">3</td></tr>
+</table>
+<p class="caption">Таблица 2 — Критерии разбиения в корне дерева</p>
+</div>
+
+<!-- ====================== 5 ====================== -->
+<h1>5. Реализация дерева решений</h1>
+
+<p>Реализовано многоветвистое дерево по алгоритму C4.5 (для категориальных
+признаков). Каждый внутренний узел задаёт вопрос «каково значение признака
+A?», и из него выходит столько ветвей, сколько значений A встречается
+в данных узла. Поэтому дерево <b>не бинарное</b>: корень по
+<code>Course</code> имеет 9 потомков.</p>
+
+<p class="noindent"><b>Критерий разбиения.</b> Пусть T — множество
+примеров узла, X — проверка (атрибут) со значениями x<sub>1</sub>, …,
+x<sub>n</sub>, разбивающая T на подмножества T<sub>1</sub>, …,
+T<sub>n</sub>; freq(C<sub>j</sub>, T) — число примеров из T, относящихся
+к классу C<sub>j</sub>. Среднее количество информации, необходимое для
+определения класса примера из T (энтропия):</p>
+<p class="formula">Info(T) = −Σ<sub>j=1..k</sub> (freq(C<sub>j</sub>, T) / |T|) · log<sub>2</sub>(freq(C<sub>j</sub>, T) / |T|).</p>
+<p class="noindent">То же после разбиения T по X (условная энтропия):</p>
+<p class="formula">Info<sub>X</sub>(T) = Σ<sub>i=1..n</sub> (|T<sub>i</sub>| / |T|) · Info(T<sub>i</sub>).</p>
+<p class="noindent">Прирост информации Gain(X) = Info(T) − Info<sub>X</sub>(T)
+завышает ценность атрибутов с большим числом значений (в пределе
+уникальный идентификатор даёт максимальный прирост). Поэтому в C4.5 он
+нормируется на оценку потенциальной информации разбиения:</p>
+<p class="formula">Split(X) = −Σ<sub>i=1..n</sub> (|T<sub>i</sub>| / |T|) · log<sub>2</sub>(|T<sub>i</sub>| / |T|),
+GainRatio(X) = Gain(X) / Split(X).</p>
+<p class="noindent">GainRatio считается для всех атрибутов, доступных в
+узле, и выбирается атрибут с максимальным значением. В коде этим величинам
+соответствуют функции <code>entropy</code>,
+<code>conditional_entropy</code>, <code>information_gain</code>,
+<code>split_info</code> и <code>gain_ratio</code>. Для сравнения
+реализован и критерий ID3, где атрибут выбирается по ненормированному
+Gain(X).</p>
+
+<p class="noindent"><b>Пример из методического пособия</b> (таблица
+«Outlook, Temperature, Humidity, Windy», 9 примеров класса P и 5 класса
+N). Info(T) = −(9/14)log<sub>2</sub>(9/14) − (5/14)log<sub>2</sub>(5/14) = 0,940.
+Для Outlook: Sunny — 5 примеров (2 P, 3 N), Overcast — 4 (все P),
+Rain — 5 (3 P, 2 N), поэтому
+Info<sub>Outlook</sub>(T) = (5/14)·0,971 + (4/14)·0 + (5/14)·0,971 = 0,694,
+Gain = 0,247, Split = 1,577, GainRatio = 0,156. Программа даёт те же
+значения (таблица 3), Outlook выбирается в корень.</p>
+
+<div style="page-break-inside: avoid">
+<table>
+  <tr><th>Атрибут</th><th class="num">Info<sub>X</sub>(T)</th><th class="num">Gain</th><th class="num">Split</th><th class="num">GainRatio</th></tr>
+  <tr><td>Outlook</td><td class="num">0,6935</td><td class="num">0,2467</td><td class="num">1,5774</td><td class="num"><b>0,1564</b></td></tr>
+  <tr><td>Humidity</td><td class="num">0,7885</td><td class="num">0,1518</td><td class="num">1,0000</td><td class="num">0,1518</td></tr>
+  <tr><td>Windy</td><td class="num">0,8922</td><td class="num">0,0481</td><td class="num">0,9852</td><td class="num">0,0488</td></tr>
+  <tr><td>Temperature</td><td class="num">0,9111</td><td class="num">0,0292</td><td class="num">1,5567</td><td class="num">0,0188</td></tr>
+</table>
+<p class="caption">Таблица 3 — Критерии разбиения для примера из методического пособия (вычислены программой)</p>
+</div>
+
+<p class="noindent"><b>Алгоритм построения</b> (рекурсивная функция
+<code>_build</code>):</p>
+<ol>
+  <li>создать узел, сохранить в нём число объектов каждого класса;</li>
+  <li>сделать узел листом, если: все объекты одного класса; признаков не
+      осталось; объектов меньше <code>min_samples_split</code>; достигнута
+      <code>max_depth</code>; лучший прирост информации равен нулю;</li>
+  <li>иначе выбрать признак с максимальным gain ratio, разбить объекты по
+      его значениям и для каждого значения рекурсивно построить
+      поддерево; использованный признак из дальнейшего рассмотрения
+      исключается.</li>
+</ol>
+
+<p><b>Правило остановки и отсечение ветвей.</b> Согласно теории, при
+небольшой выборке дерево строят до исчерпания, т. е. пока в узле не
+останутся примеры одного класса (или пока не кончатся атрибуты). При
+большой выборке применяют отсечение ветвей (pruning): узлы, ухудшающие
+качество, заменяются листом с меткой преобладающего класса. В работе
+обучающая выборка мала (102 объекта), поэтому основное дерево строится
+до исчерпания. Эффект упрощения дерева исследован отдельно ограничением
+глубины (раздел 7.3).</p>
+
+<p><b>Структура данных.</b> Дерево хранится как связанные объекты класса
+<code>Node</code>: признак разбиения, счётчики классов, глубина и словарь
+<code>children</code> «значение признака → дочерний узел». Список списков не
+используется.</p>
+
+<pre>class Node:
+    def __init__(self, counts, depth):
+        self.counts = counts
+        self.depth = depth
+        self.feature = None
+        self.children = {}</pre>
+
+<p><b>Предсказание.</b> Объект спускается от корня по ветвям,
+соответствующим его значениям, до листа. Если в обучении такого значения
+в узле не было, спуск останавливается в текущем узле. Узел возвращает
+<i>оценку вероятности</i> успешности со сглаживанием Лапласа</p>
+<p class="formula">P(Success = 1) = (n<sub>1</sub> + 1) / (n + 2),</p>
+<p class="noindent">где n<sub>1</sub> — число успешных среди n объектов
+листа. Сглаживание различает «чистый» лист из 12 объектов (0,93) и
+«чистый» лист из 1 объекта (0,67). Это даёт больше различных порогов для
+ROC- и PR-кривых. Класс предсказывается порогом 0,5.</p>
+
+<p><b>Метрики и кривые</b> реализованы вручную (функции
+<code>confusion</code>, <code>accuracy</code>, <code>precision</code>,
+<code>recall</code>, <code>roc_curve</code>, <code>pr_curve</code>,
+<code>auc</code> в <code>tree.py</code>). Для построения кривых объекты
+сортируются по убыванию оценки, порог последовательно опускается через
+каждое уникальное значение оценки, и для каждого порога считаются TP и FP.
+Площадь под кривой вычисляется методом трапеций.</p>
+
+<p><b>Проверка корректности.</b> Файл <code>test_tree.py</code> содержит
+13 тестов. Реализация воспроизводит пример из методического пособия
+(таблица 3): Info(T) = 0,940, Gain(Outlook) = 0,247, Gain(Humidity) = 0,152,
+Gain(Windy) = 0,048, Gain(Temperature) = 0,029, GainRatio(Outlook) = 0,156.
+Построенное по нему дерево: Outlook в корне, Humidity под «Sunny», лист
+«P» для «Overcast», Windy под «Rain». AUC-ROC сверяется
+с вероятностью того, что случайный положительный объект получит оценку
+выше случайного отрицательного; это вычисляется полным перебором пар.</p>
+
+<!-- ====================== 6 ====================== -->
+<h1>6. Построенное дерево</h1>
+
+<p>Дерево, построенное на обучающей выборке по 5 случайно отобранным
+признакам, имеет глубину 5 и 24 листа (рисунок 4). Accuracy на обучающей
+выборке — 0,863. Это не 100 %: на нескольких наборах значений признаков
+студенты разных классов совпадают, и разделить их невозможно.</p>
+
+<div class="figure"><img src="../figures/06_tree.png"></div>
+<p class="caption">Рисунок 4 — Дерево решений. Синие узлы — вопросы,
+зелёные листья — «успешный», красные — «неуспешный»; числа — количество
+неуспешных/успешных студентов обучающей выборки в узле</p>
+
+<p>В корне — <code>Course</code>. Семь из девяти ветвей сразу заканчиваются
+чистыми листьями: на курсах 3–7 все студенты успешны (31 человек), на
+курсе 8 все неуспешны (10). Неоднородными остаются только курсы 1 и 9.
+Там дерево пытается уточнить решение по школе, чтению научной литературы,
+семейному положению родителей и посещаемости, но эти признаки почти
+не информативны, и нижние листья часто смешанные (7/6, 6/3, 4/2).</p>
+
+<p>Критерий ID3 (information gain) выбирает тот же корень, но строит
+другие поддеревья. Например, в узле «Course = 1, HighSchool = 2»
+(28 студентов) C4.5 выбирает <code>ParentStatus</code>, а ID3 —
+<code>ReadSci</code>:</p>
+
+<div style="page-break-inside: avoid">
+<table>
+  <tr><th>Атрибут</th><th>Размеры подмножеств</th><th class="num">Gain</th><th class="num">Split</th><th class="num">GainRatio</th></tr>
+  <tr><td>ParentStatus</td><td>27 / 1</td><td class="num">0,0496</td><td class="num">0,2223</td><td class="num"><b>0,2233</b></td></tr>
+  <tr><td>ReadSci</td><td>3 / 23 / 2</td><td class="num"><b>0,0839</b></td><td class="num">0,8503</td><td class="num">0,0986</td></tr>
+  <tr><td>Attendance</td><td>17 / 11</td><td class="num">0,0289</td><td class="num">0,9666</td><td class="num">0,0299</td></tr>
+</table>
+<p class="caption">Таблица 4 — Критерии в узле «Course = 1, HighSchool = 2»</p>
+</div>
+
+<p><code>ParentStatus</code> отделяет единственного студента. Прирост
+информации у такого разбиения меньше, чем у <code>ReadSci</code>, но
+Split(X) очень мал (0,22), и нормированный прирост оказывается больше.
+Это известная особенность GainRatio: он поощряет сильно несбалансированные
+разбиения. На тесте при пороге 0,5 оба дерева дают одинаковые
+accuracy, precision и recall; AUC-ROC у C4.5 — 0,761, у ID3 — 0,762.</p>
+
+<!-- ====================== 7 ====================== -->
+<h1>7. Оценка качества</h1>
+
+<h2>7.1. Accuracy, Precision, Recall</h2>
+
+<p>На тестовой выборке из 43 студентов (23 успешных, 20 неуспешных) при
+пороге 0,5 получена матрица ошибок на рисунке 5.</p>
+
+<div class="figure"><img src="../figures/05_confusion.png" style="width:38%"></div>
+<p class="caption">Рисунок 5 — Матрица ошибок на тестовой выборке</p>
+
+<div style="page-break-inside: avoid">
+<table>
+  <tr><th>Метрика</th><th>Формула</th><th class="num">Значение</th></tr>
+  <tr><td>Accuracy</td><td>(TP + TN) / (TP + TN + FP + FN) = 29 / 43</td><td class="num"><b>0,6744</b></td></tr>
+  <tr><td>Precision</td><td>TP / (TP + FP) = 13 / 17</td><td class="num"><b>0,7647</b></td></tr>
+  <tr><td>Recall</td><td>TP / (TP + FN) = 13 / 23</td><td class="num"><b>0,5652</b></td></tr>
+</table>
+<p class="caption">Таблица 5 — Метрики на тестовой выборке</p>
+</div>
+
+<p>Precision выше recall: если дерево называет студента успешным, в 76 %
+случаев это верно, но находит оно только 57 % успешных. Причина —
+студенты курсов 1 и 9: среди них в обучении больше неуспешных, и дерево
+склонно относить их к классу 0.</p>
+
+<h2>7.2. Кривые AUC-ROC и AUC-PR</h2>
+
+<p><b>ROC-кривая</b> строится в координатах FPR = FP / (FP + TN) (доля
+неуспешных, ошибочно названных успешными) и TPR = TP / (TP + FN) (recall).
+Каждая точка соответствует своему порогу на оценку вероятности: при пороге
+выше максимальной оценки получаем (0; 0), при пороге ниже минимальной —
+(1; 1). Площадь под ROC-кривой (AUC-ROC) равна вероятности того, что
+случайно выбранный успешный студент получит оценку выше, чем случайно
+выбранный неуспешный. У случайного классификатора она равна 0,5.</p>
+
+<p><b>PR-кривая</b> строится в координатах Recall — Precision.
+Базовый уровень случайного классификатора равен доле положительного класса
+(0,535). Кривая начинается с точки (0; 1). Помимо площади методом трапеций
+вычислена средняя точность AP = Σ (R<sub>n</sub> − R<sub>n−1</sub>)·P<sub>n</sub>.</p>
+
+<div class="figure"><img src="../figures/04_roc_pr.png"></div>
+<p class="caption">Рисунок 6 — ROC- и PR-кривые на тестовой выборке (красная точка — порог 0,5)</p>
+
+<div style="page-break-inside: avoid">
+<table>
+  <tr><th>Показатель</th><th class="num">Значение</th><th class="num">Случайный классификатор</th></tr>
+  <tr><td>AUC-ROC</td><td class="num"><b>0,7609</b></td><td class="num">0,5</td></tr>
+  <tr><td>AUC-PR (трапеции)</td><td class="num"><b>0,8271</b></td><td class="num">0,535</td></tr>
+  <tr><td>AP (средняя точность)</td><td class="num">0,8176</td><td class="num">0,535</td></tr>
+</table>
+<p class="caption">Таблица 6 — Площади под кривыми</p>
+</div>
+
+<p>Начало обеих кривых — вертикальный участок до TPR = 0,48 при FPR = 0,
+и precision = 1 до recall = 0,48. Это студенты курсов 3–7, попавшие
+в «чистые» листья с высокой оценкой (0,80–0,93): все они действительно
+успешны. Дальше оценки уже идут из смешанных листьев курсов 1 и 9, и кривая
+становится пологой. Если снизить порог до 0,4, recall вырастет до 0,83 при
+precision 0,66 (таблица точек кривых в <code>results.md</code>). Значит,
+порог можно выбирать в зависимости от того, какая ошибка дороже.</p>
+
+<h2>7.3. Влияние глубины дерева</h2>
+
+<div style="page-break-inside: avoid">
+<table>
+  <tr><th>max_depth</th><th class="num">Листьев</th><th class="num">Acc (train)</th><th class="num">Accuracy</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">AUC-ROC</th><th class="num">AUC-PR</th></tr>
+  <tr><td>1</td><td class="num">9</td><td class="num">0,7843</td><td class="num">0,6512</td><td class="num">0,7857</td><td class="num">0,4783</td><td class="num">0,7380</td><td class="num">0,8300</td></tr>
+  <tr><td>2</td><td class="num">13</td><td class="num">0,8137</td><td class="num">0,6744</td><td class="num">0,7647</td><td class="num">0,5652</td><td class="num">0,7467</td><td class="num">0,8267</td></tr>
+  <tr><td>3</td><td class="num">17</td><td class="num">0,8529</td><td class="num">0,6512</td><td class="num">0,7500</td><td class="num">0,5217</td><td class="num">0,7728</td><td class="num">0,8369</td></tr>
+  <tr><td>4</td><td class="num">21</td><td class="num">0,8529</td><td class="num">0,6744</td><td class="num">0,7647</td><td class="num">0,5652</td><td class="num">0,7380</td><td class="num">0,8177</td></tr>
+  <tr><td>без огр.</td><td class="num">24</td><td class="num">0,8627</td><td class="num">0,6744</td><td class="num">0,7647</td><td class="num">0,5652</td><td class="num">0,7609</td><td class="num">0,8271</td></tr>
+</table>
+<p class="caption">Таблица 7 — Метрики на тесте при разной максимальной глубине</p>
+</div>
+
+<p>Почти всё качество обеспечивает первый уровень (только
+<code>Course</code>): AUC-ROC 0,738. Более глубокие уровни повышают
+accuracy на обучающей выборке с 0,78 до 0,86, а на тесте accuracy
+колеблется между 0,651 и 0,674, т. е. в пределах одного объекта из 43. Дополнительные признаки слабые, и рост
+глубины приводит скорее к запоминанию обучающей выборки, чем к
+обобщению.</p>
+
+<h2>7.4. Повторение со случайными наборами признаков</h2>
+
+<p>Результат сильно зависит от того, какие признаки выпали при случайном
+отборе. Чтобы оценить этот разброс, деревья построены для 200 различных
+случайных наборов по 5 признаков (seed 0…199) на том же разбиении.</p>
+
+<div style="page-break-inside: avoid">
+<table>
+  <tr><th>Метрика</th><th class="num">Среднее</th><th class="num">Ст. откл.</th><th class="num">Мин.</th><th class="num">Медиана</th><th class="num">Макс.</th></tr>
+  <tr><td>Accuracy</td><td class="num">0,5769</td><td class="num">0,0804</td><td class="num">0,3721</td><td class="num">0,5814</td><td class="num">0,7907</td></tr>
+  <tr><td>Precision</td><td class="num">0,5950</td><td class="num">0,0778</td><td class="num">0,4286</td><td class="num">0,5896</td><td class="num">0,8500</td></tr>
+  <tr><td>Recall</td><td class="num">0,6898</td><td class="num">0,1143</td><td class="num">0,2609</td><td class="num">0,6957</td><td class="num">0,9565</td></tr>
+  <tr><td>AUC-ROC</td><td class="num">0,6043</td><td class="num">0,1163</td><td class="num">0,2989</td><td class="num">0,5848</td><td class="num">0,8772</td></tr>
+  <tr><td>AUC-PR</td><td class="num">0,6518</td><td class="num">0,1170</td><td class="num">0,4016</td><td class="num">0,6314</td><td class="num">0,9133</td></tr>
+</table>
+<p class="caption">Таблица 8 — Метрики 200 деревьев на случайных наборах признаков</p>
+</div>
+
+<div class="figure"><img src="../figures/07_random_subsets.png"></div>
+<p class="caption">Рисунок 7 — Распределение accuracy и AUC-ROC 200 деревьев</p>
+
+<p>32 набора, содержащих <code>Course</code>, дают в среднем accuracy
+0,670 и AUC-ROC 0,782. Остальные 168 наборов дают 0,559 и 0,571, то есть
+немногим лучше случайного угадывания. Основной набор (seed 42) попал в
+удачную группу с <code>Course</code>. Для справки: дерево на всех 31
+признаках также выбирает <code>Course</code> корнем и получает на тесте
+accuracy 0,721, AUC-ROC 0,811, AUC-PR 0,868.</p>
+
+<!-- ====================== 8 ====================== -->
+<h1>8. Выводы</h1>
+
+<ol>
+  <li>Реализовано многоветвистое дерево решений C4.5 для категориальных
+      признаков по теоретическому описанию: критерий GainRatio(X) =
+      Gain(X) / Split(X), построение до исчерпания; узлы — объекты класса
+      <code>Node</code> со словарём потомков, листья возвращают оценку
+      вероятности со сглаживанием Лапласа. Корректность подтверждена на
+      примере из методического пособия (Outlook в корне,
+      GainRatio = 0,156).</li>
+  <li>Введена метрика успешности: GRADE ≥ 3 (CC и выше, безусловный зачёт
+      курса), классы почти сбалансированы (78 / 67).</li>
+  <li>Из 31 признака случайно отобраны 5: HighSchool, ParentStatus, ReadSci,
+      Attendance, Course. На тесте: <b>Accuracy = 0,674,
+      Precision = 0,765, Recall = 0,565, AUC-ROC = 0,761,
+      AUC-PR = 0,827</b>. Все метрики и кривые вычислены собственным
+      кодом.</li>
+  <li>Решающий признак — номер курса <code>Course</code>: на 7 из 9 курсов
+      исход определяется однозначно. Анкетные признаки (школа, чтение,
+      семья, посещаемость) почти не информативны, на них дерево
+      переобучается.</li>
+  <li>Случайный отбор √n признаков делает результат нестабильным: по
+      200 случайным наборам AUC-ROC колеблется от 0,30 до 0,88, в среднем
+      0,61. Именно поэтому в случайном лесе строят много деревьев на разных
+      случайных подмножествах признаков и усредняют их ответы.</li>
+  <li>ROC- и PR-кривые показывают, что выбором порога можно менять баланс
+      precision и recall: при пороге 0,4 recall растёт с 0,57 до 0,83.</li>
+</ol>
+
+<!-- ====================== Приложение ====================== -->
+<h1>Приложение А. Структура проекта</h1>
+<table>
+  <tr><th>Файл</th><th>Содержание</th></tr>
+  <tr><td><code>tree.py</code></td><td>Энтропия, IG, gain ratio, <code>Node</code>, <code>DecisionTree</code>, разбиение, метрики, ROC/PR-кривые, AUC</td></tr>
+  <tr><td><code>main.py</code></td><td>Статистика, графики, целевая метрика, случайный отбор признаков, обучение, оценка, эксперименты</td></tr>
+  <tr><td><code>test_tree.py</code></td><td>13 модульных тестов</td></tr>
+  <tr><td><code>data/students.csv</code></td><td>Датасет</td></tr>
+  <tr><td><code>results.md</code></td><td>Таблицы результатов и текстовое представление дерева, генерируются <code>main.py</code></td></tr>
+  <tr><td><code>figures/</code></td><td>Графики, генерируются <code>main.py</code></td></tr>
+</table>
+<p class="noindent">Команды запуска:</p>
+<pre>python3 main.py           # расчёт, results.md и figures/
+python3 -m unittest -v    # тесты</pre>
+
+</body>
+</html>
