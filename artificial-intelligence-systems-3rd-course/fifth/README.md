@@ -7,29 +7,27 @@
 
 ## Состав
 
-- `tree.py` — энтропия, information gain, gain ratio, класс `Node`
+- `report.ipynb` — **отчёт**: текст, код, таблицы и графики (статистика,
+  целевая метрика, случайный отбор ⌊√31⌋ = 5 признаков, пример из методички,
+  дерево, метрики, ROC/PR-кривые, исследование глубины, 200 случайных наборов);
+- `tree.py` — Info(T), Info_X(T), Gain, Split, GainRatio, класс `Node`
   (потомки — словарь «значение → узел»), `DecisionTree`, стратифицированное
   разбиение, accuracy/precision/recall, ROC- и PR-кривые, AUC;
-- `main.py` — статистика и графики, целевая метрика, случайный отбор
-  ⌊√31⌋ = 5 признаков, обучение, оценка, исследование глубины,
-  200 случайных наборов признаков; пишет `results.md` и `figures/`;
 - `test_tree.py` — 13 тестов (в т. ч. пример из методички Outlook / Humidity / Windy);
 - `data/students.csv` — датасет (распакован из zip);
-- `report/report.pdf` — отчёт (исходник `report/report.html`);
 - `REPORT.md` — краткое изложение.
 
 ## Запуск
 
 ```bash
-python3 main.py           # results.md + figures/
-python3 -m unittest -v    # тесты
+jupyter lab report.ipynb   # отчёт (уже выполнен; Kernel → Restart & Run All пересчитает всё)
+python3 -m unittest -v     # тесты
 ```
 
-PDF отчёта пересобирается так:
+Пересчитать ноутбук из консоли:
 
 ```bash
-cd report && google-chrome --headless=new --no-pdf-header-footer \
-  --allow-file-access-from-files --print-to-pdf=report.pdf "file://$PWD/report.html"
+jupyter nbconvert --to notebook --execute --inplace report.ipynb
 ```
 
 ## Результаты (тест, 43 студента)

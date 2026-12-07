@@ -7,17 +7,16 @@
 
 ## Состав
 
+- `report.ipynb` — **отчёт**: текст, код, таблицы и графики (статистика,
+  предобработка, перебор 3 метода × 6 learning rate × 8 значений числа
+  итераций = 144 модели с метриками на тесте и 5-кратной кросс-валидацией,
+  итоговая модель); полный пересчёт ~2 минуты;
 - `logreg.py` — `sigmoid`, `log_loss`, `solve_gauss`,
   `LogisticRegression(lr, n_iter, method)` (gd / sgd / newton),
   разбиение, нормировка, заполнение медианой, one-hot, метрики;
-- `main.py` — статистика и графики, предобработка, перебор
-  3 метода × 6 learning rate × 8 значений числа итераций = 144 модели
-  (метрики на тесте + 5-кратная кросс-валидация), итоговая модель;
-  пишет `results.md` и `figures/` (работает ~2 минуты);
 - `test_logreg.py` — 11 тестов (численная проверка градиента, совпадение
   оптимумов трёх методов и др.);
 - `data/diabetes.csv` — датасет (распакован из `archive (4).zip`);
-- `report/report.pdf` — отчёт (исходник `report/report.html`);
 - `REPORT.md` — краткое изложение.
 
 `titanic.zip` не используется (выбран датасет о диабете).
@@ -25,15 +24,14 @@
 ## Запуск
 
 ```bash
-python3 main.py           # results.md + figures/
-python3 -m unittest -v    # тесты
+jupyter lab report.ipynb   # отчёт (уже выполнен; Kernel → Restart & Run All пересчитает всё)
+python3 -m unittest -v     # тесты
 ```
 
-PDF отчёта пересобирается так:
+Пересчитать ноутбук из консоли:
 
 ```bash
-cd report && google-chrome --headless=new --no-pdf-header-footer \
-  --allow-file-access-from-files --print-to-pdf=report.pdf "file://$PWD/report.html"
+jupyter nbconvert --to notebook --execute --inplace report.ipynb
 ```
 
 ## Результаты

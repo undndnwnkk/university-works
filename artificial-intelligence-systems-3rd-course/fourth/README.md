@@ -6,28 +6,26 @@
 
 ## Состав
 
+- `report.ipynb` — **отчёт**: текст, код, таблицы и графики (статистика,
+  3D-визуализация, модели 1 и 2 при k = 1, 3, 5, 7, 10, 15, 25, матрицы
+  ошибок, кросс-валидация, перебор всех наборов из 4 признаков);
 - `knn.py` — `KNNClassifier`, стратифицированное разбиение, z-нормировка,
   заполнение пропусков медианой, one-hot, матрица ошибок, метрики;
-- `main.py` — статистика и графики (включая 3D), предобработка, модели 1 и 2
-  при k = 1, 3, 5, 7, 10, 15, 25, кросс-валидация, перебор всех наборов
-  из 4 признаков; пишет `results.md` и `figures/`;
 - `test_knn.py` — 10 тестов;
 - `data/diabetes.csv` — датасет (распакован из `archive (4).zip`);
-- `report/report.pdf` — отчёт (исходник `report/report.html`);
 - `REPORT.md` — краткое изложение.
 
 ## Запуск
 
 ```bash
-python3 main.py           # results.md + figures/
-python3 -m unittest -v    # тесты
+jupyter lab report.ipynb   # отчёт (уже выполнен; Kernel → Restart & Run All пересчитает всё)
+python3 -m unittest -v     # тесты
 ```
 
-PDF отчёта пересобирается так:
+Пересчитать ноутбук из консоли:
 
 ```bash
-cd report && google-chrome --headless=new --no-pdf-header-footer \
-  --allow-file-access-from-files --print-to-pdf=report.pdf "file://$PWD/report.html"
+jupyter nbconvert --to notebook --execute --inplace report.ipynb
 ```
 
 ## Результаты (тест, 154 объекта)

@@ -22,60 +22,57 @@ AUC-ROC 0.761, AUC-PR 0.827. Почти вся «умность» дерева �
 
 ## Схема всей лабы
 
+Всё происходит в `report.ipynb` — это и отчёт, и код. Ячейки идут сверху
+вниз в таком порядке:
+
 ```
 students.csv (145 × 33)
-        │  load()
+        │  pd.read_csv
         ▼
-предобработка                                     preprocess()
-  • пропусков 0, дубликатов 0
-  • STUDENT ID удалён
-  • Success = GRADE ≥ 3  → 78 успешных / 67 нет
+статистика (describe + число уникальных значений), STUDENT ID удалён
         │
         ▼
-статистика + графики 01–03                        statistics()
+Success = GRADE ≥ 3  → 78 успешных / 67 нет; графики распределений
         │
         ▼
-случайный отбор 5 признаков из 31                 pick_features()
-        │
-        ▼
+случайный отбор 5 признаков из 31                 pick_features (в ноутбуке)
 разбиение 70/30 стратифицированно (102 / 43)      tree.train_test_split
         │
         ▼
-DecisionTree(criterion="gain_ratio").fit          tree.DecisionTree
-  рекурсивно _build():
-    если узел чистый / признаки кончились → лист
-    иначе: выбрать признак с max gain ratio,
-           по ветке на каждое его значение,
-           рекурсия в каждую ветку
+теория C4.5 + исходники entropy, conditional_entropy, information_gain,
+split_info, gain_ratio, Node, _build, _leaf
+        │
+        ▼
+пример из методички (Outlook/Temperature/Humidity/Windy) — посчитан кодом
++ запуск тестов прямо в ноутбуке
+        │
+        ▼
+DecisionTree(criterion="gain_ratio").fit         tree.DecisionTree
+  дерево текстом и картинкой, сравнение с ID3
         │
         ▼
 predict_proba на тесте → оценки вероятности
-        │
-        ▼
 confusion, accuracy, precision, recall            tree.py
-roc_curve, pr_curve, auc                          tree.py
-графики 04–06                                     plot_curves(), plot_cm(), plot_tree()
+roc_curve, pr_curve, auc + графики ROC и PR       tree.py
         │
         ▼
 доп. эксперименты: глубина, 200 случайных наборов, все 31 признак
         │
         ▼
-results.md + figures/
+выводы
 ```
 
 ## Файлы
 
 | Файл | Что внутри |
 |---|---|
-| `tree.py` | Вся «математика»: энтропия, IG, gain ratio, `Node`, `DecisionTree`, метрики, кривые, AUC |
-| `main.py` | Сценарий лабы: загрузка, статистика, графики, отбор признаков, обучение, оценка, эксперименты |
-| `test_tree.py` | 13 тестов (пример из методички Outlook/Humidity/…, AUC через перебор пар и др.) |
+| `report.ipynb` | **Отчёт**: текст, код, таблицы, дерево и графики (уже выполнен) |
+| `tree.py` | Вся «математика»: Info, Info_X, Gain, Split, GainRatio, `Node`, `DecisionTree`, метрики, кривые, AUC |
+| `test_tree.py` | 13 тестов (пример из методички, AUC через перебор пар и др.) |
 | `data/students.csv` | Датасет |
-| `results.md` | Все числа + дерево в текстовом виде |
-| `figures/` | 7 графиков |
-| `report/report.pdf` | Отчёт для сдачи |
 
-Запуск: `python3 main.py`, тесты: `python3 -m unittest -v`.
+Открыть: `jupyter lab report.ipynb` (Run All — секунды),
+тесты: `python3 -m unittest -v`.
 
 ---
 
@@ -199,7 +196,7 @@ Outlook: Sunny — 5 (2 P, 3 N), Overcast — 4 (4 P), Rain — 5 (3 P, 2 N).
 Для остальных: Humidity 0.152, Windy 0.049, Temperature 0.019 → в корень
 идёт **Outlook**. Дальше то же самое рекурсивно для каждой ветки: под
 Sunny — Humidity, Overcast сразу лист P, под Rain — Windy. Программа
-выдаёт ровно эти числа (тест `test_quinlan_tree` и таблица 3 в отчёте).
+выдаёт ровно эти числа (тест `test_quinlan_tree` и ячейка с примером в `report.ipynb`).
 
 ### Когда узел становится листом
 
@@ -476,11 +473,13 @@ AUC — свой код. sklearn не используется.
 
 ```bash
 cd fifth
-python3 main.py           # статистика, дерево (текстом), метрики, results.md и figures/
-python3 -m unittest -v    # 13 тестов
+jupyter lab report.ipynb  # отчёт; Kernel → Restart & Run All пересчитает всё
+python3 -m unittest -v    # 13 тестов (они же запускаются в ноутбуке)
 ```
 
-Если попросят показать «что считаете сами» — открыть `tree.py`:
-`entropy`, `information_gain`, `gain_ratio`, класс `Node`,
+Если попросят показать «что считаете сами» — в ноутбуке есть ячейки
+с исходниками, или открыть `tree.py`: `entropy`, `conditional_entropy`,
+`information_gain`, `split_info`, `gain_ratio`, класс `Node`,
 `DecisionTree._build` (построение), `_leaf` (спуск), `roc_curve`,
-`pr_curve`, `auc`.
+`pr_curve`, `auc`. Ячейка с примером из методички — хороший способ
+показать, что формулы посчитаны правильно.
