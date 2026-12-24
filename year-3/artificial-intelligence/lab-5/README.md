@@ -14,7 +14,7 @@
   (потомки — словарь «значение → узел»), `DecisionTree`, стратифицированное
   разбиение, accuracy/precision/recall, ROC- и PR-кривые, AUC;
 - `test_tree.py` — 13 тестов (в т. ч. пример из методички Outlook / Humidity / Windy);
-- `data/students.csv` — датасет (распакован из zip);
+- `data/students.csv` — датасет;
 - `REPORT.md` — краткое изложение.
 
 ## Запуск

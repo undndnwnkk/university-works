@@ -12,7 +12,7 @@ services:
       - pgdata:/var/lib/postgresql/data
 
   backend:
-    build: web-lab-4
+    build: backend
     container_name: wildfly_backend
     ports:
       - "8080:8080"

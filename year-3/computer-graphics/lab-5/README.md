@@ -29,4 +29,3 @@ python3 -m venv .venv
 * `verify.py` — проверки корректности; `experiments.py` — иллюстрации и замеры; `make_models.py` — генерация `models/knot.obj`.
 * `scenes/` — сцены в JSON; `tests/demo_commands.txt` — пример ввода команд из файла.
 * `report/` — отчёт: `report.tex` (+ картинки и `code/` рядом, собирается pdfLaTeX в Overleaf), `report.pdf`.
-* `EXPLANATION.md` — объяснение лабы простым языком, термины, вопросы к защите.

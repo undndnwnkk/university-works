@@ -132,5 +132,5 @@ start index.html     # Windows (in command line)
 ```
 
 ### Project diagram
-![Diagram](https://github.com/undndnwnkk/university-works/raw/main/lab_05/diagram.png)
+![Diagram](diagram.png)
 

@@ -13,10 +13,9 @@ Student Performance (вариант для нечётного номера в г
 - `main.py` — статистика и графики, предобработка, 3 модели + бонусная,
   сравнение; пишет `results.md` и `figures/`;
 - `test_linreg.py` — 11 тестов (в т. ч. пример из методички и сверка с `np.linalg.lstsq`);
-- `data/Student_Performance.csv` — датасет (распакован из `archive (2).zip`);
+- `data/Student_Performance.csv` — датасет;
 - `report/report.pdf` — отчёт (исходник `report/report.html`);
 - `REPORT.md` — краткое изложение для защиты;
-- `EXPLANATION.md` — объяснение простым языком, определения и вопросы к защите.
 
 ## Запуск
 
