@@ -1,0 +1,30 @@
+@startuml
+!include style.iuml
+left to right direction
+actor "Клиент" as C
+actor "Выездной специалист" as T
+rectangle "Станция" {
+  usecase "Выдать аккумулятор из слота" as S1
+  usecase "Принять аккумулятор" as S2
+  usecase "Опознать аккумулятор" as S3
+  usecase "Подзарядить смартфон от кабеля" as S4
+  usecase "Принять оплату картой" as S5
+  usecase "Передать состояние и события" as S6
+  usecase "Проверить и заблокировать слот" as S7
+}
+actor "Серверная платформа" as Srv
+actor "Платёжный провайдер" as Pay
+C -- S1
+C -- S2
+C -- S4
+C -- S5
+T -- S7
+S1 --- Srv
+S6 -- Srv
+S7 ..> S6 : <<include>>
+S5 --- Pay
+S5 --- Srv
+S2 ..> S3 : <<include>>
+S2 ..> S6 : <<include>>
+S1 ..> S6 : <<include>>
+@enduml

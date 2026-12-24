@@ -1,0 +1,45 @@
+@startuml
+!include style.iuml
+skinparam nodesep 40
+skinparam ranksep 50
+node "Смартфон клиента" as Ph {
+  artifact "Приложение клиента" as a1
+}
+node "Устройство сотрудника или партнёра" as W {
+  artifact "Веб-панели, приложение специалиста" as a2
+}
+node "Дата-центр" as DC {
+  node "Серверы приложений" as AS {
+    artifact "Сервисы платформы" as a3
+  }
+  node "Брокер сообщений" as MQ {
+    artifact "Шлюз станций" as a4
+  }
+  node "Сервер БД" as DBN {
+    database "Основная база" as a5
+  }
+}
+node "Станция" as St {
+  node "Плата управления" as CTRL {
+    artifact "Прошивка станции" as a6
+  }
+  node "Модем 4G" as MOD
+  node "Модуль слота [1..*]" as SL
+  node "Банковский терминал [0..1]" as POS
+}
+node "Аккумулятор" as BK {
+  artifact "Прошивка контроллера" as a7
+}
+node "Платёжный провайдер" as Bank
+Ph -- AS : HTTPS
+W -- AS : HTTPS
+AS -- MQ
+AS -- DBN
+AS -- Bank : HTTPS
+MQ -- MOD : MQTT/TLS, сеть 4G
+MOD -- CTRL
+CTRL -- SL : внутренняя шина
+CTRL -- POS
+SL -- BK : контакты заряда и обмена
+POS -- Bank : эквайринг
+@enduml

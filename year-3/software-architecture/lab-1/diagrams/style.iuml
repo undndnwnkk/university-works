@@ -1,0 +1,11 @@
+skinparam dpi 220
+skinparam defaultFontName "Liberation Sans"
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam packageStyle rectangle
+skinparam roundCorner 0
+skinparam ArrowThickness 1
+skinparam wrapWidth 220
+

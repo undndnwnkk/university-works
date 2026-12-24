@@ -1,0 +1,101 @@
+@startuml
+!include style.iuml
+hide circle
+hide methods
+skinparam nodesep 75
+skinparam ranksep 75
+class "Площадка" as Place {
+  наименование
+  адрес, координаты
+  часы работы
+  доля выручки
+}
+class "Франчайзи" as Fr {
+  наименование
+  город
+  доля выручки
+}
+class "Станция" as Station {
+  серийный номер
+  тип
+  состояние связи
+  уровень сигнала
+  режим работы
+}
+class "Слот" as Slot {
+  номер
+  состояние
+  код неисправности
+}
+class "Аккумулятор" as Bank {
+  идентификатор
+  тип
+  уровень заряда
+  техническое состояние
+}
+class "Клиент" as Client {
+  телефон
+  признак долга
+}
+class "Способ оплаты" as Method {
+  токен карты
+  маска номера
+}
+class "Аренда" as Rent {
+  начало
+  конец
+  состояние
+  стоимость
+}
+class "Тариф" as Tariff {
+  цена первого часа
+  цена суток
+  залог
+  предельный срок
+  стоимость утраты
+}
+class "Платёж" as Payment {
+  вид
+  сумма
+  состояние
+}
+class "Событие станции" as Event {
+  вид
+  время на станции
+  время приёма
+}
+class "Обращение" as Ticket {
+  тема
+  решение
+  основание
+}
+class "Заявка на\nобслуживание" as Job {
+  вид работ
+  срок
+  состояние
+}
+class "Сотрудник" as Emp {
+  имя
+  роль
+}
+Client "0..1" -- "0..*" Rent : оформляет >
+Client "0..1" -left- "0..*" Method : привязал >
+Method "1" -- "0..*" Rent : оплачивает >
+Rent "1" *-left- "0..*" Payment
+Emp "0..1" -- "0..*" Ticket : решает >
+Ticket "0..*" -- "1" Rent : оспаривает >
+Emp "0..1" -- "0..*" Job : выполняет >
+Job "0..*" -- "1" Station : относится к >
+Place "1" -- "0..*" Station : размещает >
+Fr "0..1" -- "0..*" Station : обслуживает >
+Rent "0..*" -- "0..1" Bank : передаёт >
+Rent "0..*" -- "1" Tariff : считается по >
+Rent "0..*" -right- "1" Station : выдан на >
+Rent "0..*" -right- "0..1" Station : возвращён на >
+Station "0..*" -- "1" Tariff : использует >
+Station "1" *-- "1..*" Slot
+Station "1" -- "0..*" Event : порождает >
+Slot "0..1" -left- "0..1" Bank : хранит >
+Tariff -[hidden]right- Bank
+Slot -[hidden]right- Event
+@enduml

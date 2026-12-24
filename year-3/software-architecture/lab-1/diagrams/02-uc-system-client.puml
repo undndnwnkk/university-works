@@ -1,0 +1,33 @@
+@startuml
+!include style.iuml
+left to right direction
+actor "Клиент" as C
+rectangle "Система проката (станции, аккумуляторы, ПО)" {
+  usecase "UC1 Найти станцию" as U1
+  usecase "UC2 Взять аккумулятор через приложение" as U2
+  usecase "UC3 Взять аккумулятор по банковской карте" as U3
+  usecase "UC4 Вернуть аккумулятор" as U4
+  usecase "UC5 Подзарядить смартфон от кабеля станции" as U5
+  usecase "UC6 Сообщить о проблеме" as U6
+  usecase "Выдать аккумулятор из слота" as I1
+  usecase "Провести платёж" as I2
+}
+actor "Картографический сервис" as Map
+actor "Сервис авторизации" as Auth
+actor "Платёжный провайдер" as Pay
+C -- U1
+C -- U2
+C -- U3
+C -- U4
+C -- U6
+C -- U5
+U1 --- Map
+U2 --- Auth
+U2 ..> I1 : <<include>>
+U3 ..> I1 : <<include>>
+U2 ..> I2 : <<include>>
+U3 ..> I2 : <<include>>
+U4 ..> I2 : <<include>>
+U6 .left.> U4 : <<extend>>
+I2 -- Pay
+@enduml

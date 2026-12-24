@@ -1,0 +1,58 @@
+@startuml
+!include style.iuml
+skinparam componentStyle uml2
+skinparam nodesep 35
+skinparam ranksep 45
+package "Клиентские приложения" {
+  component "Приложение клиента" as CA
+  component "Приложение специалиста" as TA
+  component "Панель поддержки и управления" as SA
+  component "Кабинет партнёра" as PA
+}
+package "Серверная платформа" {
+  component "API-шлюз" as GW
+  component "Аренда" as R
+  component "Станции" as ST
+  component "Расчёты" as B
+  component "Обслуживание" as J
+  component "Отчёты" as O
+  component "Шлюз станций" as DG
+  database "База данных" as DB
+}
+package "ПО станции" {
+  component "Обмен с сервером" as F1
+  component "Журнал событий" as F4
+  component "Управление слотами" as F2
+  component "Управление зарядом" as F3
+}
+component "Сервис авторизации" <<external>> as AU
+component "Платёжный провайдер" <<external>> as PAY
+component "Картографический сервис" <<external>> as MAP
+CA --> GW : HTTPS
+TA --> GW
+SA --> GW
+PA --> GW
+GW -left-> AU
+GW --> R
+GW --> J
+GW --> O
+GW --> ST
+CA -left-> MAP
+R --> B
+R --> ST
+J --> ST
+B -right-> PAY
+ST --> DG : команды
+DG ..> R : события
+DG ..> ST
+R --> DB
+ST --> DB
+B --> DB
+J --> DB
+O --> DB
+DG <--> F1 : MQTT поверх TLS
+F1 --> F4
+F2 --> F4
+F1 --> F2
+F2 --> F3
+@enduml

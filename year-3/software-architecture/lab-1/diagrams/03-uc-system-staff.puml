@@ -1,0 +1,25 @@
+@startuml
+!include style.iuml
+left to right direction
+actor "Оператор поддержки" as S
+actor "Менеджер сети" as M
+actor "Представитель партнёра" as P
+rectangle "Система проката (станции, аккумуляторы, ПО)" {
+  usecase "UC7 Разобрать спорную аренду" as U7
+  usecase "UC12 Изменить тариф" as U12
+  usecase "UC11 Ввести станцию в эксплуатацию" as U11
+  usecase "UC8 Обслужить станцию" as U8
+  usecase "UC9 Перераспределить аккумуляторы" as U9
+  usecase "UC10 Посмотреть статистику станции" as U10
+}
+actor "Платёжный провайдер" as Pay
+actor "Выездной специалист" as T
+S -- U7
+M -- U12
+M -- U11
+P -- U10
+U7 -- Pay
+U11 -- T
+U8 -- T
+U9 -- T
+@enduml

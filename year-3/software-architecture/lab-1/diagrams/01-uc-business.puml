@@ -1,0 +1,26 @@
+@startuml
+!include style.iuml
+left to right direction
+actor "Клиент" as C
+actor "Площадка-партнёр" as P
+actor "Франчайзи" as F
+rectangle "Бизнес «Бери заряд!»" {
+  usecase "Арендовать аккумулятор" as B1
+  usecase "Подзарядить смартфон у станции" as B2
+  usecase "Решить спор по аренде" as B3
+  usecase "Разместить станцию у себя" as B4
+  usecase "Получить долю выручки" as B5
+  usecase "Развивать сеть станций в своём городе" as B6
+}
+actor "Платёжный провайдер" as Pay
+C -- B1
+C -- B2
+C -- B3
+P -- B4
+P -- B5
+F -- B5
+F -- B6
+B1 -- Pay
+B3 -- Pay
+B5 -- Pay
+@enduml
