@@ -8,6 +8,16 @@
 #include "elf.h"
 
 static int loadseg(pde_t *, uint64, struct inode *, uint, uint);
+static int relocate(pagetable_t, struct inode *, struct elfhdr *, uint64);
+
+static uint64 seed;
+
+static uint64
+aslr_rand(void)
+{
+  seed = seed * 6364136223846793005UL + 1442695040888963407UL + r_time();
+  return seed >> 33;
+}
 
 // map ELF permissions to PTE permission bits.
 int
@@ -29,7 +39,7 @@ kexec(char *path, char **argv)
 {
   char *s, *last;
   int i, off;
-  uint64 argc, sz = 0, sp, ustack[MAXARG], stackbase;
+  uint64 argc, sz = 0, sp, ustack[MAXARG], stackbase, base;
   struct elfhdr elf;
   struct inode *ip;
   struct proghdr ph;
@@ -56,6 +66,9 @@ kexec(char *path, char **argv)
   if ((pagetable = proc_pagetable(p)) == 0)
     goto bad;
 
+  base = (1 + aslr_rand() % ASLR_BASE_PAGES) * PGSIZE;
+  sz = base;
+
   // Load program into memory.
   for (i = 0, off = elf.phoff; i < elf.phnum; i++, off += sizeof(ph)) {
     if (readi(ip, 0, (uint64)&ph, off, sizeof(ph)) != sizeof(ph))
@@ -69,13 +82,15 @@ kexec(char *path, char **argv)
     if (ph.vaddr % PGSIZE != 0)
       goto bad;
     uint64 sz1;
-    if ((sz1 = uvmalloc(pagetable, sz, ph.vaddr + ph.memsz,
+    if ((sz1 = uvmalloc(pagetable, sz, base + ph.vaddr + ph.memsz,
                         flags2perm(ph.flags))) == 0)
       goto bad;
     sz = sz1;
-    if (loadseg(pagetable, ph.vaddr, ip, ph.off, ph.filesz) < 0)
+    if (loadseg(pagetable, base + ph.vaddr, ip, ph.off, ph.filesz) < 0)
       goto bad;
   }
+  if (relocate(pagetable, ip, &elf, base) < 0)
+    goto bad;
   iunlockput(ip);
   end_op();
   ip = 0;
@@ -86,7 +101,7 @@ kexec(char *path, char **argv)
   // Allocate some pages at the next page boundary.
   // Make the first inaccessible as a stack guard.
   // Use the rest as the user stack.
-  sz = PGROUNDUP(sz);
+  sz = PGROUNDUP(sz) + (aslr_rand() % ASLR_GAP_PAGES) * PGSIZE;
   uint64 sz1;
   if ((sz1 = uvmalloc(pagetable, sz, sz + (USERSTACK + 1) * PGSIZE, PTE_W)) ==
       0)
@@ -132,8 +147,9 @@ kexec(char *path, char **argv)
   // Commit to the user image.
   oldpagetable = p->pagetable;
   p->pagetable = pagetable;
-  p->sz = sz;
-  p->trapframe->epc = elf.entry; // initial program counter = ulib.c:start()
+  p->sz = sz + (aslr_rand() % ASLR_GAP_PAGES) * PGSIZE;
+  p->base = base;
+  p->trapframe->epc = base + elf.entry; // initial program counter = ulib.c:start()
   p->trapframe->sp = sp;         // initial stack pointer
   proc_freepagetable(oldpagetable, oldsz);
 
@@ -172,5 +188,38 @@ loadseg(pagetable_t pagetable, uint64 va, struct inode *ip, uint offset,
       return -1;
   }
 
+  return 0;
+}
+
+static int
+relocate(pagetable_t pagetable, struct inode *ip, struct elfhdr *elf,
+         uint64 base)
+{
+  struct secthdr sh, target;
+  struct rela r;
+  uint64 off, va, pa;
+
+  for (int i = 0; i < elf->shnum; i++) {
+    if (readi(ip, 0, (uint64)&sh, elf->shoff + i * sizeof(sh), sizeof(sh)) !=
+        sizeof(sh))
+      return -1;
+    if (sh.type != ELF_SHT_RELA)
+      continue;
+    if (readi(ip, 0, (uint64)&target, elf->shoff + sh.info * sizeof(target),
+              sizeof(target)) != sizeof(target))
+      return -1;
+    if ((target.flags & ELF_SHF_ALLOC) == 0)
+      continue;
+    for (off = 0; off < sh.size; off += sizeof(r)) {
+      if (readi(ip, 0, (uint64)&r, sh.off + off, sizeof(r)) != sizeof(r))
+        return -1;
+      if (ELF_R_TYPE(r.info) != R_RISCV_64)
+        continue;
+      va = base + r.off;
+      if (va % sizeof(uint64) != 0 || (pa = walkaddr(pagetable, va)) == 0)
+        return -1;
+      *(uint64 *)(pa + va % PGSIZE) += base;
+    }
+  }
   return 0;
 }

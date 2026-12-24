@@ -12,3 +12,5 @@
 #define FSSIZE      2000              // size of file system in blocks
 #define MAXPATH     128               // maximum file path name
 #define USERSTACK   1                 // user stack pages
+#define ASLR_BASE_PAGES 4096
+#define ASLR_GAP_PAGES  256

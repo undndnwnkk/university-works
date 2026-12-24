@@ -1,0 +1,451 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[T2A]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[russian]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+\captionsetup[table]{labelsep=colon}
+\renewcommand{\tablename}{Таблица}
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{0.3em}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  frame=none,
+  xleftmargin=1em,
+  showstringspaces=false
+}
+
+\begin{document}
+\sloppy
+
+\begin{titlepage}
+\begin{center}
+{\large Университет ИТМО\\
+Факультет программной инженерии и компьютерной техники}
+
+\vspace{6cm}
+
+{\LARGE Лабораторная работа «ASLR»\\[0.3em]
+по дисциплине «Операционные системы»}
+
+\vspace{1em}
+
+{\large Задание: XV6-17 «ASLR»}
+
+\vspace{5cm}
+
+\begin{flushright}
+Выполнил: Быков Лев, группа P3319\\
+Преподаватель: Бойко Владислав Алексеевич
+\end{flushright}
+
+\vfill
+
+2026
+\end{center}
+\end{titlepage}
+
+\section{Цель и задание}
+
+Цель работы~--- изучить устройство адресного пространства пользовательского
+процесса в учебной ОС xv6 на архитектуре RISC-V и реализовать рандомизацию
+размещения адресного пространства (ASLR, Address Space Layout Randomization).
+
+В исходном xv6 каждая программа загружается по фиксированному адресу: код
+начинается с виртуального адреса~0, за ним идут данные, страница-ограничитель,
+стек и куча. Адреса функций и данных известны заранее, что делает практичными
+атаки return-to-libc и ROP. Задание XV6-17: реализовать ASLR в xv6, то есть
+при каждом вызове \texttt{exec()} размещать программу, стек и кучу по
+случайным адресам.
+
+\section{Окружение}
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X}
+\hline
+Параметр & Значение \\
+\hline
+Исходный код & github.com/secs-dev/xv6-riscv, коммит 3a72ffb (02.12.2026) \\
+Архитектура & RISC-V 64, схема трансляции Sv39 \\
+Эмулятор & QEMU 10.2.1, \texttt{-machine virt -m 128M -smp 3} \\
+Компилятор & riscv64-unknown-elf-gcc 14.2.0, GNU ld 2.45.50 \\
+Сборка & контейнер docker.io/vityamand/xv6:latest (образ CI курса), podman \\
+Хост & Fedora Linux 44, ядро Linux 7.2.11 \\
+\hline
+\end{tabularx}
+\caption{Окружение}
+\end{table}
+
+\section{Теоретические сведения}
+
+Большинство атак на память состоит из двух шагов: испортить память через
+ошибку программы (переполнение буфера, use-after-free) и передать управление
+на нужный адрес~--- библиотечную функцию (return-to-libc) или цепочку
+коротких фрагментов существующего кода, оканчивающихся \texttt{ret}
+(ROP, return-oriented programming). Защита W\^{}X (данные не исполняются)
+не мешает второму шагу, так как используется уже имеющийся исполняемый код.
+Для него атакующему нужно знать адреса. ASLR делает их случайными на каждом
+запуске: неверный адрес попадает в неотображённую память, и процесс
+завершается по исключению вместо выполнения кода атакующего.
+
+Программы xv6 линкуются для адреса~0 (\texttt{user/user.ld}). При сдвиге
+программы на величину \texttt{base} нужно различать два вида ссылок на адреса.
+
+\begin{itemize}
+\item \textbf{PC-относительные.} Код собирается с \texttt{-mcmodel=medany}:
+обращение к символу выполняется парой \texttt{auipc}+\texttt{addi}, переходы
+и вызовы~--- инструкциями \texttt{jal} и ветвлениями со смещением от PC.
+Таблицы переходов для \texttt{switch} хранят разности адресов (релокации
+\texttt{R\_RISCV\_ADD32}/\texttt{SUB32}). При сдвиге всей программы
+расстояния не меняются, и правка не нужна.
+\item \textbf{Абсолютные.} Указатели, хранящиеся в данных: таблицы строк,
+указатели на функции. Линкер записывает в них адрес для базы~0. После
+сдвига каждое такое значение нужно увеличить на \texttt{base}.
+Места этих значений описываются релокациями \texttt{R\_RISCV\_64}.
+\end{itemize}
+
+Обычно программы для ASLR собирают как PIE (position independent executable).
+Bare-metal тулчейн курса этого не поддерживает:
+\texttt{riscv64-unknown-elf-ld: -pie not supported} (то же для
+\texttt{-shared}). Вместо PIE используется ключ линкера \texttt{-q}
+(\texttt{--emit-relocs}): получается обычный исполняемый файл, в котором
+сохранены секции релокаций (\texttt{.rela.data}, \texttt{.rela.rodata}
+и т.\,д.), и ядро применяет их при загрузке.
+
+Энтропия ASLR равна числу случайных бит номера страницы: отображение идёт
+страницами по 4~КиБ, поэтому младшие 12 бит адреса не рандомизируются.
+
+\section{Реализация}
+
+\subsection{Обзор изменений}
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm} r >{\raggedright\arraybackslash}X}
+\hline
+Файл & +/$-$ строк & Изменение \\
+\hline
+kernel/exec.c & 55 / 6 & генератор случайных чисел, случайная база, загрузка со сдвигом, применение релокаций, зазоры у стека и кучи \\
+kernel/elf.h & 24 / 0 & заголовок секции, запись релокации, константы \\
+Makefile & 5 / 2 & линковка с \texttt{-q}, удаление лишних секций, сборка теста \\
+kernel/param.h & 2 / 0 & диапазоны случайности \\
+kernel/proc.h, proc.c & 3 / 0 & поле \texttt{base} в \texttt{struct proc}, копирование при fork \\
+kernel/vm.c & 1 / 1 & запрет ленивого выделения ниже базы \\
+user/aslrtest.c & 174 (новый) & тесты \\
+\hline
+\end{tabularx}
+\caption{Изменённые файлы}
+\end{table}
+
+\subsection{Раскладка адресного пространства}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lll}
+\hline
+Область & Исходный xv6 & С ASLR \\
+\hline
+$[0, \mathit{base})$ & --- & не отображена \\
+код и данные & с адреса 0 & с адреса \texttt{base} \\
+зазор & --- & 0--255 страниц, не отображён \\
+guard + стек & сразу за данными & после зазора \\
+зазор & --- & 0--255 страниц, не отображён \\
+куча (\texttt{sbrk(0)}) & сразу за стеком & после зазора \\
+TRAPFRAME, TRAMPOLINE & вершина (MAXVA) & без изменений \\
+\hline
+\end{tabular}
+\caption{Адресное пространство процесса}
+\end{table}
+
+База выбирается как $\mathit{base} = (1 + r \bmod 4096) \cdot 4096$, то есть от
+4~КиБ до 16~МиБ (12 бит). База никогда не равна нулю, поэтому нулевая страница
+всегда пуста и разыменование \texttt{NULL} завершает процесс. Зазоры перед
+стеком и перед кучей независимы (по 8 бит), поэтому утечка адреса кода не
+раскрывает адрес стека, а утечка адреса стека~--- адрес кучи. Константы
+\texttt{ASLR\_BASE\_PAGES = 4096} и \texttt{ASLR\_GAP\_PAGES = 256} заданы в
+\texttt{kernel/param.h}.
+
+\subsection{Источник случайности}
+
+Аппаратного генератора случайных чисел в xv6 нет. Используется счётчик времени
+(CSR \texttt{time}, 10~МГц в QEMU), смешанный с линейным конгруэнтным
+генератором:
+
+\begin{lstlisting}
+static uint64 seed;
+
+static uint64
+aslr_rand(void)
+{
+  seed = seed * 6364136223846793005UL + 1442695040888963407UL + r_time();
+  return seed >> 33;
+}
+\end{lstlisting}
+
+Возвращаются старшие биты, так как младшие биты LCG имеют короткий период.
+Генератор не криптографический, это отмечено в разделе~\ref{sec:limits}.
+
+\subsection{Сборка программ (Makefile)}
+
+Пользовательские программы линкуются с ключом \texttt{-q}. Без этого в файле
+не остаётся информации о том, где лежат абсолютные адреса. С \texttt{-q} файлы
+сильно растут: \texttt{\_usertests} вырос с 202~КБ до 1,1~МБ, в основном за
+счёт релокаций отладочной информации, \texttt{.rela.text} и локальных символов.
+Максимальный размер файла в xv6~--- $12 + 256$ блоков, то есть 268~КБ.
+Поэтому после генерации \texttt{.asm} и \texttt{.sym} выполняется
+
+\begin{lstlisting}
+$(OBJCOPY) --strip-unneeded -R .rela.text $@
+\end{lstlisting}
+
+\texttt{.rela.text} удаляется, потому что в коде модели \texttt{medany} все
+релокации PC-относительные. Остаются только \texttt{.rela.data} и
+\texttt{.rela.rodata}, а размер \texttt{\_usertests} становится 97~КБ.
+Статистика по всем программам: в загружаемых секциях встречаются только
+\texttt{R\_RISCV\_64} (147 в \texttt{.data}, 9 в \texttt{.rodata}) и пары
+\texttt{ADD32/SUB32} в таблицах переходов.
+
+\subsection{Загрузка по случайной базе (kexec)}
+
+\begin{lstlisting}
+base = (1 + aslr_rand() % ASLR_BASE_PAGES) * PGSIZE;
+sz = base;
+...
+uvmalloc(pagetable, sz, base + ph.vaddr + ph.memsz, flags2perm(ph.flags));
+loadseg(pagetable, base + ph.vaddr, ip, ph.off, ph.filesz);
+...
+if (relocate(pagetable, ip, &elf, base) < 0)
+  goto bad;
+\end{lstlisting}
+
+Начальное значение \texttt{sz = base} приводит к тому, что \texttt{uvmalloc}
+отображает страницы начиная с \texttt{base}, а диапазон $[0, \mathit{base})$
+остаётся пустым. Остальной код ядра это допускает: \texttt{uvmcopy} и
+\texttt{uvmunmap} уже пропускают неотображённые страницы (это нужно для
+ленивого \texttt{sbrk}).
+
+Затем выделяются стек и куча со случайными зазорами, а точка входа сдвигается
+на базу:
+
+\begin{lstlisting}
+sz = PGROUNDUP(sz) + (aslr_rand() % ASLR_GAP_PAGES) * PGSIZE;
+... guard page + user stack ...
+p->sz = sz + (aslr_rand() % ASLR_GAP_PAGES) * PGSIZE;
+p->base = base;
+p->trapframe->epc = base + elf.entry;
+\end{lstlisting}
+
+\subsection{Применение релокаций}
+
+Функция \texttt{relocate()} читает таблицу заголовков секций из файла. Для
+каждой секции типа \texttt{SHT\_RELA}, относящейся к загружаемой секции (флаг
+\texttt{SHF\_ALLOC} у секции с номером \texttt{sh.info}), она обрабатывает все
+записи \texttt{struct rela}:
+
+\begin{lstlisting}
+if (ELF_R_TYPE(r.info) != R_RISCV_64)
+  continue;
+va = base + r.off;
+if (va % sizeof(uint64) != 0 || (pa = walkaddr(pagetable, va)) == 0)
+  return -1;
+*(uint64 *)(pa + va % PGSIZE) += base;
+\end{lstlisting}
+
+Значение по адресу уже равно адресу символа при базе~0, поэтому к нему
+прибавляется \texttt{base}. Запись идёт по физическому адресу, а не через
+\texttt{copyout()}, потому что \texttt{copyout()} запрещает запись в страницы
+без \texttt{PTE\_W}, а указатели встречаются и в \texttt{.rodata} (сегмент
+кода с правами R E). Выровненное 8-байтное значение не пересекает границу
+страницы. Невыровненная релокация или релокация в неотображённую память
+считается ошибкой: \texttt{exec} возвращает $-1$, и старый образ процесса
+сохраняется.
+
+\subsection{fork и область ниже базы}
+
+В \texttt{struct proc} добавлено поле \texttt{base}. \texttt{kfork()}
+копирует его вместе с \texttt{sz}: \texttt{uvmcopy()} копирует таблицу страниц
+по тем же виртуальным адресам, поэтому раскладка ребёнка совпадает с
+родительской. Новая раскладка выбирается только при \texttt{exec()}.
+
+Ленивое выделение памяти \texttt{vmfault()} раньше создавало страницу для
+любого адреса ниже \texttt{p->sz}, в том числе для адреса~0. Теперь адреса
+ниже базы запрещены:
+
+\begin{lstlisting}
+if (va >= psz || va < myproc()->base)
+  return 0;
+\end{lstlisting}
+
+Без этой проверки разыменование \texttt{NULL} или неисправленного указателя
+тихо выделяло бы нулевую страницу вместо завершения процесса. Тесты
+\texttt{copyout} и \texttt{nowrite} из \texttt{usertests} пишут по адресу~0
+и ожидают ошибку.
+
+\section{Тестирование}
+
+\subsection{Тест aslrtest}
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{l X}
+\hline
+Тест & Что проверяется \\
+\hline
+reloc & таблица строк \texttt{names[]} и таблица функций \texttt{ops[]}
+(абсолютные указатели в \texttt{.data}) работают после сдвига \\
+fork & адреса кода, данных, стека и кучи у родителя и ребёнка совпадают \\
+exec & 6 запусков \texttt{aslrtest dump} через fork + exec, адреса
+передаются через pipe; база кода, смещение стека от кода и смещение кучи
+от стека меняются; смещение данных от кода постоянно \\
+\hline
+\end{tabularx}
+\caption{Тесты aslrtest}
+\end{table}
+
+Результат:
+
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+$ aslrtest
+aslrtest: reloc OK
+parent: code 0x0000000000526024 data 0x0000000000527000 stack 0x000000000060AEFC heap 0x00000000006B4000
+child : code 0x0000000000526024 data 0x0000000000527000 stack 0x000000000060AEFC heap 0x00000000006B4000
+aslrtest: fork OK
+exec  : code 0x0000000000B8B024 data 0x0000000000B8C000 stack 0x0000000000BCAF4C heap 0x0000000000C2A000
+exec  : code 0x0000000000789024 data 0x000000000078A000 stack 0x000000000086CF4C heap 0x0000000000939000
+exec  : code 0x0000000000B8F024 data 0x0000000000B90000 stack 0x0000000000C2AF4C heap 0x0000000000C76000
+exec  : code 0x0000000000A74024 data 0x0000000000A75000 stack 0x0000000000B41F4C heap 0x0000000000B91000
+exec  : code 0x000000000090F024 data 0x0000000000910000 stack 0x00000000009DBF4C heap 0x0000000000A14000
+exec  : code 0x0000000000DB2024 data 0x0000000000DB3000 stack 0x0000000000E70F4C heap 0x0000000000EBC000
+aslrtest: exec OK
+aslrtest: ALL TESTS PASSED
+$ aslrtest show
+aslrtest: code 0x000000000047C024 data 0x000000000047D000 stack 0x0000000000531F4C heap 0x00000000005AE000
+$ aslrtest show
+aslrtest: code 0x0000000000DB3024 data 0x0000000000DB4000 stack 0x0000000000E39F4C heap 0x0000000000F27000
+\end{lstlisting}
+
+Младшие 12 бит адресов не меняются (рандомизация постраничная), разность
+\texttt{data} $-$ \texttt{code} всегда равна \texttt{0xFDC}: программа
+сдвигается целиком. В исходном xv6 та же программа всегда печатала бы
+\texttt{code 0x24}, \texttt{data 0x1000}.
+
+\subsection{Релокации в исполняемом файле}
+
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+$ riscv64-unknown-elf-readelf -r user/_aslrtest
+Relocation section '.rela.data' at offset 0x3728 contains 5 entries:
+0000000000001010  0000005600000002 R_RISCV_64  0000000000000f38 .LC26 + 0
+0000000000001018  0000000700000002 R_RISCV_64  0000000000000d80 .LC2 + 0
+0000000000001020  0000000c00000002 R_RISCV_64  0000000000000d88 .LC3 + 0
+0000000000001028  000000c000000002 R_RISCV_64  0000000000000000 add + 0
+0000000000001030  000000d100000002 R_RISCV_64  0000000000000012 sub + 0
+\end{lstlisting}
+
+Смещения \texttt{0x1010}--\texttt{0x1020}~--- элементы \texttt{names[]},
+\texttt{0x1028} и \texttt{0x1030}~--- элементы \texttt{ops[]}. Без релокаций
+\texttt{names[1]} после загрузки содержал бы \texttt{0xd80}~--- адрес в пустой
+области ниже базы, и обращение к нему завершило бы процесс по page fault.
+
+\subsection{Регрессионное тестирование}
+
+Те же тесты запускались на неизменённом xv6, чтобы отделить регрессии от
+ошибок исходного кода.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\hline
+Тест & Исходный xv6 & С изменениями \\
+\hline
+usertests (73 теста) & ALL TESTS PASSED & ALL TESTS PASSED \\
+alloctest memtest & OK & OK \\
+alloctest filetest & FAILED & FAILED \\
+cowtest & FAILED & FAILED \\
+lazytests & FAILED & FAILED \\
+forktest & OK & OK \\
+aslrtest & --- & ALL TESTS PASSED \\
+\hline
+\end{tabular}
+\caption{Регрессионное тестирование}
+\end{table}
+
+\texttt{alloctest filetest}, \texttt{cowtest} и \texttt{lazytests} относятся
+к другим заданиям курса (File Alloc, COW, Lazy-alloc) и не проходят на
+исходном коде. Сообщения \texttt{usertrap(): unexpected scause} в выводе
+\texttt{usertests} (тесты \texttt{stacktest}, \texttt{nowrite},
+\texttt{sbrkbugs}) ожидаемые: эти тесты намеренно обращаются к запрещённым
+адресам.
+
+\section{Проектные решения и ограничения}
+\label{sec:limits}
+
+\begin{itemize}
+\item Вместо PIE используется \texttt{ld -q}, так как bare-metal линкер не
+поддерживает \texttt{-pie}. Результат для ядра тот же: список мест с
+абсолютными адресами.
+\item \texttt{.rela.text} удаляется из файла, то есть реализация полагается
+на модель кода \texttt{medany}. При модели \texttt{medlow} в инструкциях
+появились бы абсолютные адреса (\texttt{R\_RISCV\_HI20/LO12}), и их пришлось
+бы исправлять в коде.
+\item Энтропия невелика: 12 бит для базы и по 8 бит для зазоров. Диапазон
+ограничен тем, что \texttt{uvmcopy()} и \texttt{uvmunmap()} перебирают все
+страницы от 0 до \texttt{sz}, и большая дыра замедлила бы \texttt{fork()}
+и \texttt{exit()}.
+\item Генератор случайных чисел (время + LCG) не криптографический и не
+защищён блокировкой: при одновременном \texttt{exec} на разных ядрах два
+процесса могут получить одинаковое значение. На корректность это не влияет.
+\item Код и данные программы сдвигаются одной базой: утечка любого адреса
+программы раскрывает все её адреса.
+\item Не рандомизируются ядро (KASLR), \texttt{TRAMPOLINE} и
+\texttt{TRAPFRAME}. Эти страницы не имеют флага \texttt{PTE\_U} и
+недоступны из пользовательского режима.
+\item В xv6 нет \texttt{mmap} и разделяемых библиотек, поэтому других
+областей для рандомизации нет.
+\end{itemize}
+
+\section{Вывод}
+
+В xv6 реализована рандомизация адресного пространства процесса. При каждом
+\texttt{exec()} программа загружается по случайной базе (до 16~МиБ, 12 бит),
+а стек и куча размещаются со случайными независимыми зазорами. Абсолютные
+адреса в данных программы исправляются при загрузке по релокациям
+\texttt{R\_RISCV\_64}, которые сохраняет линкер с ключом \texttt{-q}.
+Код модели \texttt{medany} адресуется относительно PC и правки не требует.
+После \texttt{fork()} раскладка ребёнка совпадает с родительской, после
+\texttt{exec()} выбирается новая. Нулевая страница и вся область ниже базы
+не отображены, обращение к ним завершает процесс. Собственные тесты и
+стандартный набор \texttt{usertests} проходят.
+
+В ходе работы изучены формат ELF (заголовки сегментов и секций, релокации),
+модели кода RISC-V и PC-относительная адресация, загрузка программы в
+\texttt{exec()}, а также ограничения ASLR: зависимость от энтропии и
+уязвимость к утечке адресов.
+
+\appendix
+\section{Материалы}
+
+\begin{itemize}
+\item Репозиторий с выполненной работой:\\
+\url{https://github.com/undndnwnkk/os-lab-3}
+\item Исходный код взят из github.com/secs-dev/xv6-riscv, коммит 3a72ffb;
+изменения перечислены в таблице~2.
+\item Сборка и запуск:
+\begin{lstlisting}
+podman run --rm -it -v "$PWD":/xv6:Z -w /xv6 docker.io/vityamand/xv6:latest make qemu
+\end{lstlisting}
+\item Внутри xv6: \texttt{aslrtest}, \texttt{aslrtest show}, \texttt{usertests}.
+\end{itemize}
+
+\end{document}
