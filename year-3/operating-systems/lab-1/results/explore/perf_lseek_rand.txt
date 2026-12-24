@@ -1,0 +1,16 @@
+# started on Mon Nov 16 21:40:10 2026
+
+
+ Performance counter stats for 'taskset -c 4 ../../out/graph_traverse --no-cache 1 ../../data/graph-rand.bin':
+
+           438,643      context-switches                                                      
+                 1      cpu-migrations                                                        
+               124      page-faults                                                           
+       138,741,135      cache-misses                                                          
+
+      49.636889400 seconds time elapsed
+
+       0.317114000 seconds user
+       3.380731000 seconds sys
+
+

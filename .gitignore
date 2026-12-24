@@ -19,7 +19,6 @@ __pycache__/
 
 # Archives and local notes
 *.zip
-*.log
 EXPLANATION.md
 explanation.md
 GUIDE.md

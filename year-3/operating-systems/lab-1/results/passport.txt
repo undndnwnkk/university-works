@@ -1,0 +1,94 @@
+=== date
+Mon Nov 16 09:14:00 PM MSK 2026
+=== uname
+Linux undndnwnkk 7.2.11-200.fc44.x86_64 #1 SMP PREEMPT_DYNAMIC Thu Oct 15 15:58:58 UTC 2026 x86_64 GNU/Linux
+=== lscpu
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           48 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  12
+On-line CPU(s) list:                     0-11
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD Ryzen 5 7535HS with Radeon Graphics
+CPU family:                              25
+Model:                                   68
+Thread(s) per core:                      2
+Core(s) per socket:                      6
+Socket(s):                               1
+Stepping:                                1
+Frequency boost:                         enabled
+CPU(s) scaling MHz:                      47%
+CPU max MHz:                             4604.7568
+CPU min MHz:                             416.0930
+BogoMIPS:                                6587.96
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid extd_apicid aperfmperf rapl pni pclmulqdq monitor ssse3 fma cx16 sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand lahf_lm cmp_legacy svm extapic cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw ibs skinit wdt tce topoext perfctr_core perfctr_nb bpext perfctr_llc mwaitx cpb cat_l3 cdp_l3 hw_pstate ssbd mba ibrs ibpb stibp vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid cqm rdt_a rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves cqm_llc cqm_occup_llc cqm_mbm_total cqm_mbm_local user_shstk clzero irperf xsaveerptr rdpru wbnoinvd cppc arat npt lbrv svm_lock nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold avic v_vmsave_vmload vgif v_spec_ctrl umip pku ospke vaes vpclmulqdq rdpid overflow_recov succor smca fsrm debug_swap
+Virtualization:                          AMD-V
+L1d cache:                               192 KiB (6 instances)
+L1i cache:                               192 KiB (6 instances)
+L2 cache:                                3 MiB (6 instances)
+L3 cache:                                16 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-11
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Ghostwrite:                Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Old microcode:             Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Mitigation; Safe RET
+Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; Retpolines; IBPB conditional; IBRS_FW; STIBP always-on; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Mitigation; Clear CPU buffers
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Mitigation; IBPB before exit to userspace
+=== lscpu -e
+CPU NODE SOCKET CORE L1d:L1i:L2:L3 ONLINE    MAXMHZ   MINMHZ       MHZ
+  0    0      0    0 0:0:0:0          yes 4604.7568 416.0930 2373.8601
+  1    0      0    0 0:0:0:0          yes 4604.7568 416.0930 1109.5800
+  2    0      0    1 1:1:1:0          yes 4604.7568 416.0930 2367.7419
+  3    0      0    1 1:1:1:0          yes 4604.7568 416.0930 1109.5800
+  4    0      0    2 2:2:2:0          yes 4604.7568 416.0930 2465.1150
+  5    0      0    2 2:2:2:0          yes 4604.7568 416.0930 2377.7109
+  6    0      0    3 3:3:3:0          yes 4604.7568 416.0930 2963.9470
+  7    0      0    3 3:3:3:0          yes 4604.7568 416.0930 2969.5869
+  8    0      0    4 4:4:4:0          yes 4604.7568 416.0930 2374.9771
+  9    0      0    4 4:4:4:0          yes 4604.7568 416.0930 2371.6750
+ 10    0      0    5 5:5:5:0          yes 4604.7568 416.0930 2787.8650
+ 11    0      0    5 5:5:5:0          yes 4604.7568 416.0930 1109.5800
+=== nproc
+12
+=== free
+               total        used        free      shared  buff/cache   available
+Mem:            14Gi       4.6Gi       5.0Gi        93Mi       5.7Gi        10Gi
+Swap:          8.0Gi          0B       8.0Gi
+=== disks
+NAME        ROTA MODEL                           SIZE MOUNTPOINTS
+zram0          0                                   8G [SWAP]
+nvme1n1        0 WD PC SN740 SDDPNQD-512G-1102 476.9G 
+├─nvme1n1p1    0                                   1G 
+├─nvme1n1p2    0                                  16M 
+├─nvme1n1p3    0                                 475G 
+└─nvme1n1p4    0                                 900M 
+nvme0n1        0 ADATA LEGEND 710              476.9G 
+├─nvme0n1p1    0                                  16M 
+├─nvme0n1p2    0                               341.8G 
+├─nvme0n1p3    0                                   1G /boot/efi
+├─nvme0n1p4    0                                   2G /boot
+└─nvme0n1p5    0                               132.1G /home
+                                                      /
+=== fs
+Filesystem     Type  1K-blocks     Used Available Use% Mounted on
+/dev/nvme0n1p5 btrfs 138545152 34596968 101912200  26% /home
+=== nocow
+---------------C------ data/graph-rand.bin
+---------------C------ data/graph-seq.bin
+=== governor
+powersave

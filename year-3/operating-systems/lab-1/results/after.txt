@@ -1,0 +1,17 @@
+Tue Nov 17 01:36:04 AM MSK 2026
+ 01:36:04 up 58 min,  1 user,  load average: 1.31, 1.46, 1.46
+top - 01:36:05 up 58 min,  1 user,  load average: 1.31, 1.46, 1.46
+Tasks: 420 total, 2 running, 418 sleep, 0 d-sleep, 0 stopped, 0 zombie
+%Cpu(s):  0.7 us,  1.9 sy,  0.0 ni, 97.4 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :  15288.9 total,   2069.5 free,   5256.4 used,   8354.8 buff/cache     
+MiB Swap:   8192.0 total,   8192.0 free,      0.0 used.  10032.5 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+  39854 root      20   0       0      0      0 I   9.3   0.0   0:01.93 kworker+
+   5735 undndnw+  20   0 1448.3g 187792 110020 S   4.7   1.2   0:09.03 code
+  48660 undndnw+  20   0  236284   6308   4104 R   4.7   0.0   0:00.02 top
+      1 root      20   0   39144  21416  12028 S   0.0   0.1   0:04.15 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.01 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+

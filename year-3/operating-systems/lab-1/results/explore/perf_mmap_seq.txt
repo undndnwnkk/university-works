@@ -1,0 +1,16 @@
+# started on Mon Nov 16 21:40:07 2026
+
+
+ Performance counter stats for 'taskset -c 4 ../../out/graph_traverse_mmap --no-cache 1000 ../../data/graph-seq.bin':
+
+                39      context-switches                                                      
+                 2      cpu-migrations                                                        
+           160,124      page-faults                                                           
+        23,111,144      cache-misses                                                          
+
+       3.154579554 seconds time elapsed
+
+       2.825578000 seconds user
+       0.314609000 seconds sys
+
+

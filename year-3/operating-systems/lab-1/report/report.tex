@@ -1,0 +1,332 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T2A]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[russian]{babel}
+\usepackage[left=25mm,right=15mm,top=20mm,bottom=20mm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage[unicode]{hyperref}
+\usepackage{indentfirst}
+
+\setlength{\parskip}{0.4em}
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+{\large Университет ИТМО}\\[0.3em]
+{\large Факультет программной инженерии и компьютерной техники}\\[6em]
+{\Large Лабораторная работа «Introductory Experiment»}\\[0.8em]
+{\Large по дисциплине «Операционные системы»}\\[2em]
+{\large Вариант: Read, NoCache, 10M, Seq/Rand}\\[10em]
+\begin{flushright}
+Выполнил: \textit{ФИО}, группа \textit{номер}\\[0.5em]
+Преподаватель: \textit{ФИО}
+\end{flushright}
+\vfill
+{\large 2026}
+\end{titlepage}
+
+\section{Цель и вариант}
+
+Цель работы --- экспериментально сравнить время обхода графа, хранящегося в файле,
+при разных способах доступа к файлу (\code{read()}/\code{lseek()} и \code{mmap()}) и
+разном физическом расположении записей, а также освоить корректную постановку
+эксперимента над ОС: паспорт системы, подготовка окружения, планирование, статистическая обработка.
+
+Вариант \textbf{Read, NoCache, 10M, Seq/Rand}: только чтение, флаг \code{--no-cache},
+файл 10~МиБ; сравниваются два графа:
+\begin{itemize}
+  \item \code{graph-seq.bin} --- запись $i$ указывает на $i+1$, обход идёт по файлу последовательно;
+  \item \code{graph-rand.bin} --- соседние по цепочке записи лежат на разных страницах файла.
+\end{itemize}
+Оба файла содержат 436\,905 записей по 24~байта и генерируются \code{graphgen.py} с \code{--seed 427}.
+Каждый граф обходится двумя программами (\code{graph\_traverse} и \code{graph\_traverse\_mmap}),
+итого четыре серии измерений. Метрика одного запуска --- wall time (\code{\%e} утилиты \code{/usr/bin/time}).
+
+\section{Паспорт системы}
+
+Получен скриптом \code{scripts/passport.sh} (полный вывод --- \code{results/passport.txt}).
+
+\begin{table}[H]
+\centering
+\begin{tabular}{ll}
+\toprule
+Параметр & Значение \\
+\midrule
+ОС, ядро & Fedora Linux 44 (KDE), Linux 7.2.11-200.fc44.x86\_64 \\
+Виртуализация & нет (работа на физической машине) \\
+CPU & AMD Ryzen 5 7535HS, 6 ядер / 12 потоков (SMT), до 4.6~ГГц \\
+Кэши CPU & L1d 32~КиБ, L2 512~КиБ на ядро; L3 16~МиБ общий \\
+NUMA & 1 узел (UMA) \\
+RAM & 14~ГиБ \\
+Диск с данными & NVMe SSD ADATA LEGEND 710, 512~ГБ (\code{ROTA=0}) \\
+Файловая система & btrfs, \code{/home}, \code{compress=zstd:1} \\
+Атрибут \code{data/} & \code{C} (No\_COW), \code{chattr +C} \\
+CPU governor & \code{performance} (драйвер \code{amd-pstate-epp}), boost включён \\
+Компилятор & clang, без флагов оптимизации (как в задании) \\
+\bottomrule
+\end{tabular}
+\caption{Паспорт системы}
+\end{table}
+
+\section{Подготовка окружения}
+
+\begin{itemize}
+  \item Закрыты пользовательские приложения (браузер, IDE, мессенджеры), ноутбук работает от сети.
+        Оставалось графическое окружение KDE: load average перед серией 0.42, после --- 1.31.
+  \item Governor всех CPU переключён на \code{performance}; Turbo Boost не отключался (зафиксировано как ограничение).
+  \item Процесс закрепляется на CPU~4 командой \code{taskset -c 4} (не CPU~0, обрабатывающий больше прерываний).
+  \item Состояние кэша: используется флаг \code{--no-cache} программ, ручной сброс \code{drop\_caches} не применялся.
+\end{itemize}
+
+\textbf{Важное наблюдение про btrfs.} В первых запусках \code{graph\_traverse --no-cache} работал
+1.2~с на обоих графах, а счётчик чтений устройства в \code{/proc/diskstats} не менялся --- чтение шло из page cache.
+Флаг \code{--no-cache} реализован через \code{O\_DIRECT}, а btrfs для файлов с контрольными суммами
+(режим CoW по умолчанию) настоящий прямой ввод-вывод не выполняет. Поэтому графы генерируются в каталоге
+\code{data/} с атрибутом \code{chattr +C} (отключение CoW и контрольных сумм). После этого каждый обход
+выполняет около 438 тыс. реальных чтений с диска.
+
+\section{Ознакомительные измерения}
+
+Логи --- в \code{results/explore/}. Основные наблюдения:
+
+\begin{itemize}
+  \item \code{strace -c}: \code{graph\_traverse} делает по одному \code{lseek} и \code{read} на каждую вершину
+        (438\,612 и 438\,613 вызовов) --- и с кэшем, и без. Отличается стоимость вызова: с \code{-w}
+        (реальное время) \code{read} без кэша занимает около 118~мкс, с кэшем --- около 7~мкс.
+        \code{graph\_traverse\_mmap} делает лишь несколько вызовов (\code{mmap}, \code{madvise}, \code{munmap}):
+        данные читаются из отображённой памяти без системных вызовов.
+  \item \code{perf stat}: у \code{graph\_traverse --no-cache} около 438\,600 переключений контекста ---
+        по одному добровольному на каждое чтение с диска (процесс засыпает в ожидании), 0--1 миграция,
+        $\approx$130 page faults. У \code{graph\_traverse\_mmap} (1000 обходов) --- десятки переключений,
+        $\approx$160 тыс. minor page faults, 0 major; cache-misses: 23 млн (seq) против 557 млн (rand).
+  \item Без кэша wall time $\gg$ user + sys (например, 26~с против 2.5~с): программа в основном ждёт диск.
+  \item \code{graph\_traverse\_mmap --no-cache}: \code{--no-cache} здесь лишь подсказка \code{madvise};
+        файл остаётся в page cache (\code{fincore}: 2560 страниц из 2560), один обход длится 3--11~мс,
+        поэтому в серии используется 1000 обходов за запуск.
+  \item Запуск под фоновой нагрузкой \code{stress-ng --cpu 12 --io 4} длился 67~с вместо $\approx$27~с:
+        воркеры \code{--io} постоянно вызывают \code{sync} и занимают диск, user и sys при этом не изменились.
+\end{itemize}
+
+\section{Гипотеза}
+
+Сформулирована после ознакомительных запусков и до финальной серии.
+
+\begin{enumerate}
+  \item \textbf{read/lseek, \code{--no-cache}:} время seq и rand практически одинаково. Программа на каждую
+        вершину читает с диска целый выровненный блок 4~КиБ и не переиспользует уже прочитанный блок,
+        поэтому число обращений к диску в обоих случаях одинаково ($\approx$438 тыс.). У NVMe SSD нет
+        механического позиционирования, и задержка случайного чтения близка к задержке последовательного.
+        (На HDD ожидалась бы большая разница из-за перемещения головки.)
+  \item \textbf{mmap, \code{--no-cache}:} данные находятся в page cache, диск не участвует; rand будет
+        в несколько раз медленнее seq из-за промахов кэшей CPU и TLB: при seq следующая вершина почти всегда
+        в той же кэш-линии и странице, при rand --- на другой странице.
+  \item mmap на порядки быстрее read/lseek на один обход.
+\end{enumerate}
+
+\section{План эксперимента}
+
+\begin{enumerate}
+  \item Метрика: wall time одного запуска; для lseek --- 1 обход за запуск, для mmap --- 1000 обходов
+        (иначе время в миллисекундах сравнимо с точностью таймера 0.01~с).
+  \item Кэш: единая методология для всей серии --- флаг \code{--no-cache}; для mmap файл весь эксперимент
+        лежит в page cache (тёплый кэш).
+  \item Порядок: интерливинг --- в нечётных циклах seq$\to$rand, в чётных rand$\to$seq; сначала серия lseek, затем mmap.
+  \item Прогрев: первый запуск каждой конфигурации отбрасывается (решение принято до просмотра результатов).
+        Выбросы не удаляются.
+  \item Измерение: только \code{/usr/bin/time} (минимально инвазивно); \code{perf}, \code{strace} --- лишь на этапе ознакомления.
+  \item Выбор $N$: пилотная серия $N=10$ (\code{results/pilot\_*.csv}), требуемое число измерений
+        $N \approx (1.96 \cdot s / E)^2$, где $E$ --- желаемая полуширина ДИ: 5\% среднего для lseek
+        (хотим заметить разницу от 10\%), 1\% для mmap. Получено: 11 и 23 (lseek seq/rand), 1 и 20 (mmap seq/rand).
+        Принято $N=30$ рабочих запусков + 1 прогревочный.
+\end{enumerate}
+
+Перед и после серии снят снимок системы (\code{uptime}, \code{top}) --- \code{results/before.txt}, \code{results/after.txt}.
+Вся серия --- \code{scripts/run.sh}, длительность около 35 минут (62 запуска lseek по $\approx$26~с и 62 запуска mmap по 3--11~с).
+
+\section{Результаты}
+
+Обработка --- \code{scripts/plot.py}. ДИ для среднего строится по t-распределению Стьюдента:
+\[
+\bar x \pm t_{0.975,\,N-1} \cdot \frac{s}{\sqrt{N}}, \qquad N = 30,\ t_{0.975,\,29} = 2.045.
+\]
+
+\begin{table}[H]
+\centering
+\begin{tabular}{llrrrrr}
+\toprule
+Программа & Граф & Среднее, с & $s$, с & 95\% ДИ, с & $\pm$\% & Медиана, с \\
+\midrule
+read/lseek & seq  & 26.330 & 0.372 & [26.192; 26.469] & 0.53 & 26.25 \\
+read/lseek & rand & 26.718 & 1.170 & [26.281; 27.155] & 1.64 & 26.35 \\
+mmap       & seq  & 3.196  & 0.033 & [3.183; 3.208]   & 0.38 & 3.19 \\
+mmap       & rand & 10.720 & 0.674 & [10.468; 10.971] & 2.35 & 10.59 \\
+\bottomrule
+\end{tabular}
+\caption{Итоговая статистика, $N=30$ (первый запуск отброшен)}
+\end{table}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{llrrrrr}
+\toprule
+Программа & Граф & user, с & sys, с & добр. перекл. & прин. перекл. & minor / major PF \\
+\midrule
+read/lseek & seq  & 0.31 & 2.19 & 438\,612 & 45  & 152 / 0 \\
+read/lseek & rand & 0.33 & 2.19 & 438\,612 & 47  & 152 / 0 \\
+mmap       & seq  & 2.85 & 0.33 & 1         & 38  & 160\,149 / 0 \\
+mmap       & rand & 10.36 & 0.31 & 1        & 126 & 160\,149 / 0 \\
+\bottomrule
+\end{tabular}
+\caption{Средние значения ресурсов на запуск (\code{/usr/bin/time})}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/ci.png}
+\caption{Среднее время и 95\% доверительный интервал для четырёх серий}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\textwidth]{figures/dist_lseek.png}
+\includegraphics[width=0.49\textwidth]{figures/dist_mmap.png}
+\caption{Плотность распределения времени: гистограмма и KDE, seq и rand на одном графике}
+\end{figure}
+
+\textbf{Выбросы и прогрев.} По критерию $1.5\cdot IQR$ формально выделяются 1 запуск lseek seq (28.15~с),
+5 запусков lseek rand (до 31.8~с), 2 запуска mmap seq и 2 запуска mmap rand (до 14.04~с).
+Они не удалялись: это правый «хвост» распределения, характерный для операций с диском.
+Отброшенные прогревочные запуски: lseek 28.8 / 26.15~с, mmap 3.21 / 11.55~с (seq / rand).
+
+Распределения не нормальные: узкий пик и длинный правый хвост (особенно у lseek rand и mmap rand).
+Гистограмма зависит от выбора ширины столбцов и ступенчата; KDE --- сумма гауссовых «колокольчиков»
+вокруг каждой точки, даёт гладкую оценку плотности.
+
+\section{Анализ}
+
+\subsection{Этап 1: graph\_traverse (read/lseek)}
+
+\begin{enumerate}
+  \item \textbf{Сравнение.} rand медленнее seq в среднем на 0.39~с (1.5\%); медианы отличаются на 0.1~с (0.4\%).
+        95\% ДИ пересекаются ([26.19; 26.47] и [26.28; 27.16]), критерий Уэлча даёт $p = 0.09$ ---
+        различие статистически не значимо. Гипотеза~1 подтверждается: при чтении каждой записи отдельным
+        прямым запросом к NVMe расположение данных практически не влияет на время. Время определяется
+        числом обращений (438 тыс.) и задержкой одного чтения ($\approx$60~мкс): $26.3 / 438\,613 \approx 60$~мкс.
+        Wall time ($\approx$26~с) на порядок больше user + sys ($\approx$2.5~с) --- процесс ждёт устройство;
+        это подтверждают 438\,612 добровольных переключений контекста на запуск.
+  \item \textbf{Погрешность.} Полуширина ДИ 0.5\% (seq) и 1.6\% (rand) --- меньше целевых 5\%. Ширина достаточна,
+        чтобы утверждать, что разница seq/rand меньше $\approx$3\%.
+  \item \textbf{Достаточность.} По финальной серии $N \approx (1.96 \cdot s/E)^2 = 1$ и 3 при $E = 5\%$.
+        Ещё 30 измерений сузят ДИ в $\sqrt{2}$ раз; чтобы различить разницу 1.5\% (если она реальна),
+        нужно $N \approx (1.96 \cdot 1.17 / 0.2)^2 \approx 130$ при $E = 0.75\%$ --- практического смысла нет.
+\end{enumerate}
+
+\subsection{Этап 2: graph\_traverse\_mmap}
+
+\begin{enumerate}
+  \item \textbf{Сравнение.} rand медленнее seq в 3.35 раза (10.72 против 3.20~с на 1000 обходов, т.е. 10.7 и 3.2~мс
+        на обход), ДИ далеко не пересекаются ($p < 10^{-30}$). Гипотеза~2 подтверждается. Диск не участвует
+        (0 major page faults, 1 добровольное переключение): файл лежит в page cache, а \code{--no-cache} для mmap ---
+        лишь подсказка \code{madvise}. Почти всё время --- user time (2.85 и 10.36~с): разница возникает в процессоре.
+        При seq следующая вершина в той же 64-байтной кэш-линии или соседней, работает аппаратный префетчер;
+        при rand каждое обращение --- новая страница: промах TLB и кэшей (cache-misses в $\approx$24 раза больше).
+  \item \textbf{Сравнение с этапом 1.} Выводы изменились: при mmap локальность важна, при read/lseek без кэша --- нет.
+        Переключений контекста в $\approx$400 тыс. раз меньше; minor page faults больше ($\approx$160 на обход: ядро
+        отображает страницы пачками по 16, «fault-around»), major --- 0 у обеих программ.
+  \item \textbf{Погрешность и достаточность.} Для seq ДИ $\pm$0.4\% (цель 1\% достигнута). Для rand ДИ $\pm$2.35\%:
+        в финальной серии разброс оказался больше, чем в пилоте ($s = 0.67$ против 0.25~с), и по формуле для $E = 1\%$
+        нужно $N \approx 152$. Однако для вывода это не важно: разница средних (7.5~с) в 30 раз больше ширины ДИ,
+        увеличение $N$ вывод не изменит.
+\end{enumerate}
+
+\section{Итоговое сравнение и общий вывод}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrr}
+\toprule
+ & seq, мс / обход & rand, мс / обход & rand / seq \\
+\midrule
+read/lseek, \code{--no-cache} & 26\,330 & 26\,718 & 1.015 (не значимо) \\
+mmap, \code{--no-cache}       & 3.20    & 10.72   & 3.35 \\
+\bottomrule
+\end{tabular}
+\caption{Время одного обхода графа}
+\end{table}
+
+\begin{itemize}
+  \item Самая быстрая конфигурация --- mmap + seq, самые медленные --- read/lseek (seq и rand неразличимы).
+        read/lseek с \code{O\_DIRECT} медленнее mmap на один обход примерно в 2500--8200 раз:
+        438 тыс. системных вызовов и чтений с диска против обращений к памяти.
+  \item \textbf{Критичные условия.} (1) Файловая система: без \code{chattr +C} на btrfs флаг \code{--no-cache}
+        не работал и эксперимент измерял бы совсем другое. (2) Фоновая нагрузка на диск: \code{stress-ng --io}
+        увеличил время в 2.5 раза. (3) Стабильность состояния системы во времени: пилотная серия (16.11, до перезагрузки)
+        дала $\approx$50~с на запуск lseek с большим разбросом ($s \approx 4$--6~с), финальная (17.11, после перезагрузки) ---
+        26.3~с с $s \approx 0.4$--1.2~с. Причина не установлена (предположительно состояния энергосбережения CPU/NVMe:
+        CPU~4 использует C-state C3 с задержкой выхода 350~мкс); поэтому сравнивались только конфигурации,
+        измеренные вперемешку в одной серии. (4) \code{taskset}: миграций 0--2 за запуск.
+  \item \textbf{Чем можно пренебречь.} Размер файла 10~МиБ $\ll$ 14~ГиБ RAM --- для mmap весь файл в page cache,
+        и характеристики диска на этапе 2 не важны; для lseek с \code{O\_DIRECT} размер RAM не важен.
+        Turbo Boost не контролировался, но lseek упирается в диск, а не в CPU.
+  \item \textbf{Интрузивность инструментов} (lseek seq \code{--no-cache}, 3 запуска каждым способом):
+        \code{/usr/bin/time} --- 26.96~с (26.94--26.97), \code{perf stat} --- 28.84~с (+7\%),
+        \code{strace -c} --- 42.25~с (+57\%). Разброс внутри каждого способа $\le$0.2~с, т.е. эффект значим.
+        \code{strace} останавливает процесс на входе и выходе каждого из 877 тыс. системных вызовов;
+        поэтому финальная серия измерялась только \code{/usr/bin/time}, а \code{perf}/\code{strace}
+        применялись лишь для характеризации.
+\end{itemize}
+
+\appendix
+\section{Материалы}
+
+\begin{itemize}
+  \item \code{scripts/passport.sh} --- паспорт системы; \code{scripts/run.sh} --- генерация графов, сборка, обе серии;
+        \code{scripts/plot.py} --- статистика и графики.
+  \item Сырые данные: \code{results/lseek.csv}, \code{results/mmap.csv} (финал), \code{results/pilot\_*.csv} (пилот),
+        \code{results/intrusive.csv}, логи \code{results/explore/}.
+  \item Повторение: \code{./scripts/run.sh [N] [префикс]}, затем \code{python3 scripts/plot.py}.
+\end{itemize}
+
+\subsection*{scripts/run.sh}
+\begin{verbatim}
+N=${1:-31}
+PREFIX=${2:-}
+CORE=4
+
+mkdir -p data out results
+chattr +C data 2> /dev/null || true
+
+python3 util/graphgen.py -s 10M --seed 427 --topology chain -b 0.5 \
+    --min-step-pages 2 -o data/graph-rand.bin
+python3 util/graphgen.py -s 10M --seed 427 --topology sequential \
+    -o data/graph-seq.bin
+
+clang -o out/graph_traverse src/graph_traverse.c
+clang -o out/graph_traverse_mmap src/graph_traverse_mmap.c
+
+measure() {
+    local prog=$1 iter=$2 out=results/$PREFIX$3.csv
+    echo "run,graph,prog,flags,iter,core,wall_s,user_s,sys_s,..." > "$out"
+    for i in $(seq 1 "$N"); do
+        if (( i % 2 )); then order="seq rand"; else order="rand seq"; fi
+        for g in $order; do
+            /usr/bin/time -a -o "$out" \
+                -f "$i,$g,$prog,--no-cache,$iter,$CORE,%e,%U,%S,%w,%c,%R,%F" \
+                taskset -c "$CORE" "./out/$prog" --no-cache "$iter" \
+                "data/graph-$g.bin" 2> /dev/null
+        done
+    done
+}
+
+measure graph_traverse 1 lseek
+measure graph_traverse_mmap 1000 mmap
+\end{verbatim}
+
+\end{document}
