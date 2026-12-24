@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Отчет по лабораторной работе 1 — Быков Лев, P3319</title>
+<style>
+  @page { size: A4; margin: 20mm 15mm 20mm 30mm; }
+  @page { @bottom-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 12pt; } }
+  @page :first { @bottom-center { content: none; } }
+  body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.25; color: #000; margin: 0; }
+  p { margin: 0; text-align: justify; text-indent: 1.27cm; }
+  h1 { font-size: 14pt; font-weight: bold; font-style: italic; text-transform: uppercase; text-align: justify;
+       text-indent: 1.27cm; margin: 0 0 12pt; page-break-before: always; page-break-after: avoid; }
+  h2 { font-size: 12pt; font-weight: bold; text-align: justify; text-indent: 1.27cm; margin: 12pt 0 6pt; page-break-after: avoid; }
+  ul { margin: 0; padding-left: 0; list-style: none; }
+  li { text-align: justify; text-indent: 1.27cm; }
+  li::before { content: "\2013\00a0"; }
+  ol { margin: 0; padding-left: 1.27cm; }
+  ol li { text-indent: 0; }
+  ol li::before { content: none; }
+  table { border-collapse: collapse; width: 100%; margin: 0 0 12pt; font-size: 11pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #000; padding: 2pt 4pt; vertical-align: top; text-align: left; line-height: 1.15; }
+  th { font-weight: bold; }
+  .tcap { text-indent: 0; text-align: left; margin-top: 12pt; page-break-after: avoid; }
+  code, pre { font-family: "Courier New", monospace; font-size: 10pt; }
+  pre { border: 1px solid #000; padding: 4pt 6pt; white-space: pre-wrap; page-break-inside: avoid; margin: 6pt 0; line-height: 1.15; }
+  .fig { text-align: center; page-break-inside: avoid; margin: 12pt 0; }
+  .fig img { border: 1px solid #999; }
+  .caption { text-align: center; text-indent: 0; font-style: italic; margin-top: 6pt; }
+  /* титульный лист по шаблону */
+  .title { page-break-after: always; height: 255mm; display: flex; flex-direction: column; font-weight: bold; }
+  .title p { text-indent: 0; text-align: left; line-height: 1.15; }
+  .title .c { text-align: center; }
+  .title .s8 { font-size: 8pt; }
+  .title .s13 { font-size: 13pt; }
+  .title .s16 { font-size: 16pt; font-weight: normal; text-transform: uppercase; letter-spacing: 1pt; text-align: center; }
+  .title .r { text-align: right; }
+  .title .bottom { margin-top: auto; font-weight: normal; }
+  /* содержание */
+  .toc-h { font-size: 14pt; font-weight: normal; text-align: center; text-indent: 0; margin-bottom: 12pt; }
+  .toc { page-break-after: always; }
+  .toc .row { display: flex; align-items: baseline; text-indent: 0; }
+  .toc .row { font-weight: bold; }
+  .toc .row.sub { padding-left: 0.6cm; font-weight: normal; }
+  .toc .row .t { white-space: nowrap; }
+  .toc .row .d { flex: 1; border-bottom: 1px dotted #000; margin: 0 4pt; }
+</style>
+</head>
+<body>
+
+<div class="title">
+  <p class="c s8">Министерство науки и высшего образования Российской Федерации</p>
+  <p class="c s8">федеральное государственное автономное образовательное учреждение высшего образования</p>
+  <p class="c s13">“НАЦИОНАЛЬНЫЙ ИССЛЕДОВАТЕЛЬСКИЙ УНИВЕРСИТЕТ ИТМО”</p>
+  <p>&nbsp;</p><p>&nbsp;</p>
+  <p>Факультет</p>
+  <p>Программной Инженерии и Компьютерной Техники</p>
+  <p>Направление подготовки (специальность)</p>
+  <p>09.03.04 Программная инженерия</p>
+  <p>Дисциплина</p>
+  <p>Системы искусственного интеллекта</p>
+  <p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p>
+  <p class="s16">Лабораторная работа 1</p>
+  <p class="s16">Отчет</p>
+  <p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p>
+  <p class="r">Выполнил студент:</p>
+  <p class="r"><i>Быков Лев (489889)</i></p>
+  <p class="r">Группа:</p>
+  <p class="r">P3319</p>
+  <p class="r">Преподаватель:</p>
+  <p class="r">Болдырева Елена Александровна (157150)</p>
+  <div class="bottom">
+    <p class="c">г. Санкт-Петербург</p>
+    <p class="c">2026</p>
+  </div>
+</div>
+<div class="toc"><p class="toc-h">Содержание</p>
+<div class="row"><span class="t">ИНДИВИДУАЛЬНОЕ ЗАДАНИЕ</span><span class="d"></span><span class="n">3</span></div>
+<div class="row"><span class="t">1 АНАЛИЗ ТРЕБОВАНИЙ</span><span class="d"></span><span class="n">4</span></div>
+<div class="row sub"><span class="t">1.1 Требования к системе поддержки принятия решений</span><span class="d"></span><span class="n">4</span></div>
+<div class="row sub"><span class="t">1.2 Требования к базе знаний (Prolog)</span><span class="d"></span><span class="n">4</span></div>
+<div class="row sub"><span class="t">1.3 Требования к онтологии (Protege)</span><span class="d"></span><span class="n">4</span></div>
+<div class="row"><span class="t">2 РЕАЛИЗАЦИЯ СИСТЕМЫ ИСКУССТВЕННОГО ИНТЕЛЛЕКТА</span><span class="d"></span><span class="n">5</span></div>
+<div class="row sub"><span class="t">2.1 База знаний на Prolog</span><span class="d"></span><span class="n">5</span></div>
+<div class="row sub"><span class="t">2.2 Онтология в Protege</span><span class="d"></span><span class="n">5</span></div>
+<div class="row sub"><span class="t">2.3 Тестирование и отладка</span><span class="d"></span><span class="n">9</span></div>
+<div class="row"><span class="t">3 ОЦЕНКА И ИНТЕРПРЕТАЦИЯ РЕЗУЛЬТАТОВ</span><span class="d"></span><span class="n">11</span></div>
+<div class="row sub"><span class="t">3.1 Примеры запросов к БЗ и онтологии</span><span class="d"></span><span class="n">11</span></div>
+<div class="row sub"><span class="t">3.2 Соответствие требованиям</span><span class="d"></span><span class="n">17</span></div>
+<div class="row sub"><span class="t">3.3 Интерпретация и возможности развития</span><span class="d"></span><span class="n">17</span></div>
+<div class="row"><span class="t">ЗАКЛЮЧЕНИЕ</span><span class="d"></span><span class="n">18</span></div>
+</div>
+
+<h1 style="page-break-before:auto">ИНДИВИДУАЛЬНОЕ ЗАДАНИЕ</h1>
+<p><b>Часть 1.</b> Создать базу знаний на языке Prolog на тему, связанную с играми (выбрана тема «Видеоигры»). База знаний должна содержать не менее 20 фактов с одним аргументом, 10–15 фактов с двумя аргументами, дополняющих и связывающих другие факты, и 5–7 правил. Написать запросы разной сложности: простые запросы к фактам, запросы с логическими операторами И, ИЛИ, НЕ, запросы с переменными и запросы, требующие выполнения правил. Снабдить код комментариями.</p>
+<p><b>Часть 2.</b> Перевести базу знаний в онтологию в среде Protege: преобразовать факты и отношения Prolog в классы, свойства и индивиды, построить иерархию классов, протестировать онтологию, продемонстрировать её визуализацию и выполнение запросов.</p>
+<h1>1 АНАЛИЗ ТРЕБОВАНИЙ</h1>
+<h2>1.1 Требования к системе поддержки принятия решений</h2>
+<ul>
+  <li>Хранить сведения об объектах предметной области (играх, жанрах, странах-производителях) и связях между ними.</li>
+  <li>Отвечать на простые вопросы о фактах («является ли tetris игрой?»).</li>
+  <li>Находить объекты по заданным характеристикам с помощью переменных.</li>
+  <li>Поддерживать сложные условия с логическими операциями И, ИЛИ, НЕ.</li>
+  <li>Выводить новые знания по правилам (рекомендации: игры без сюжета, игры «чтобы расслабиться» и т.п.).</li>
+</ul>
+<h2>1.2 Требования к базе знаний (Prolog)</h2>
+<p>Соответствие реализованной базы знаний требованиям задания приведено в таблице 1.</p>
+<p class="tcap">Таблица 1 – Соответствие базы знаний требованиям задания</p>
+<table>
+  <tr><th>Требование задания</th><th>Реализовано</th></tr>
+  <tr><td>Не менее 20 фактов с одним аргументом</td><td>25 фактов: <code>game/1</code> (7), <code>genre/1</code> (5), <code>country/1</code> (6), <code>has_story/1</code> (4), <code>open_world/1</code> (3)</td></tr>
+  <tr><td>10–15 фактов с двумя аргументами, связанных с другими фактами</td><td>14 фактов: <code>has_genre/2</code> (7), <code>made_in/2</code> (7)</td></tr>
+  <tr><td>5–7 правил</td><td>6 правил: <code>no_story</code>, <code>open_world_rpg</code>, <code>casual_game</code>, <code>country_genre</code>, <code>same_country</code>, <code>game_dev_country</code></td></tr>
+  <tr><td>Запросы разной сложности (простые, с переменными, с И/ИЛИ/НЕ, через правила)</td><td>Подраздел 3.1</td></tr>
+  <tr><td>Комментарии к фактам, предикатам и правилам</td><td>Каждый предикат и правило в <code>games.pl</code> прокомментированы</td></tr>
+</table>
+<h2>1.3 Требования к онтологии (Protege)</h2>
+<ul>
+  <li>Каждому одноаргументному предикату-«типу» соответствует класс, предикатам-«свойствам» — подклассы.</li>
+  <li>Каждому двухаргументному предикату соответствует объектное свойство с областью определения (domain) и областью значений (range).</li>
+  <li>Константы Prolog становятся индивидами, факты — утверждениями о них (class / property assertions).</li>
+  <li>Правилам соответствуют определяемые (эквивалентные) классы и цепочки свойств, чтобы ризонер выводил те же результаты.</li>
+  <li>Онтология должна быть непротиворечивой, иметь иерархию классов, визуализироваться и отвечать на запросы.</li>
+</ul>
+
+<h1>2 РЕАЛИЗАЦИЯ СИСТЕМЫ ИСКУССТВЕННОГО ИНТЕЛЛЕКТА</h1>
+<h2>2.1 База знаний на Prolog</h2>
+<p>Файл <code>games.pl</code> содержит 7 игр, 5 жанров, 6 стран-производителей, сведения о наличии сюжета и открытого мира, а также связи «игра – жанр» и «игра – страна». Фрагмент фактов:</p>
+<pre>game(witcher3).            genre(rpg).          country(poland).
+has_story(witcher3).       open_world(minecraft).
+has_genre(witcher3, rpg).  made_in(witcher3, poland).</pre>
+<p>Правила логического вывода, на основе которых система «принимает решения» (рекомендует игры и делает выводы о странах-производителях):</p>
+<pre>% НЕ: игра без сюжета
+no_story(G) :- game(G), \+ has_story(G).
+
+% И: RPG с открытым миром
+open_world_rpg(G) :- has_genre(G, rpg), open_world(G).
+
+% И + ИЛИ: игра «чтобы расслабиться» (использует правило no_story)
+casual_game(G) :- no_story(G),
+    ( has_genre(G, puzzle) ; has_genre(G, sandbox) ).
+
+% в каких жанрах делают игры в стране (соединение двух отношений)
+country_genre(C, Genre) :- made_in(G, C), has_genre(G, Genre).
+
+% две разные игры из одной страны
+same_country(G1, G2) :- made_in(G1, C), made_in(G2, C), G1 \= G2.
+
+% страна, в которой создано больше одной игры (использует правило same_country)
+game_dev_country(C) :- same_country(G1, G2), G1 @&lt; G2, made_in(G1, C).</pre>
+
+<h2>2.2 Онтология в Protege</h2>
+<p>Онтология <code>games.owl</code> построена прямым переводом БЗ. Соответствие элементов приведено в таблице 2.</p>
+<p class="tcap">Таблица 2 – Соответствие элементов базы знаний Prolog и онтологии OWL</p>
+<table>
+  <tr><th>Prolog</th><th>OWL</th></tr>
+  <tr><td><code>game/1</code>, <code>genre/1</code>, <code>country/1</code></td><td>Классы <code>Game</code>, <code>Genre</code>, <code>Country</code> (попарно непересекающиеся)</td></tr>
+  <tr><td><code>has_story/1</code>, <code>open_world/1</code></td><td>Подклассы <code>StoryGame</code>, <code>OpenWorldGame</code> класса <code>Game</code></td></tr>
+  <tr><td>Константы (<code>witcher3</code>, <code>rpg</code>, …)</td><td>Индивиды (18 шт.), объявлены попарно различными (AllDifferent)</td></tr>
+  <tr><td><code>has_genre/2</code></td><td>Объектное свойство <code>hasGenre</code>: Game → Genre</td></tr>
+  <tr><td><code>made_in/2</code></td><td><code>madeIn</code>: Game → Country и обратное <code>countryOf</code></td></tr>
+  <tr><td><code>no_story</code></td><td><code>NoStoryGame ≡ Game and not StoryGame</code></td></tr>
+  <tr><td><code>open_world_rpg</code></td><td><code>OpenWorldRPG ≡ OpenWorldGame and (hasGenre value rpg)</code></td></tr>
+  <tr><td><code>casual_game</code></td><td><code>CasualGame ≡ NoStoryGame and (hasGenre some {puzzle, sandbox})</code></td></tr>
+  <tr><td><code>country_genre</code></td><td>Свойство <code>makesGenre</code> с цепочкой <code>countryOf o hasGenre</code></td></tr>
+  <tr><td><code>same_country</code></td><td>Свойство <code>sameCountryAs</code> с цепочкой <code>madeIn o countryOf</code></td></tr>
+  <tr><td><code>game_dev_country</code></td><td><code>GameDevCountry ≡ Country and (countryOf min 2 Game)</code></td></tr>
+</table>
+<p>Чтобы отрицание в <code>NoStoryGame</code> работало в открытом мире OWL, перечень сюжетных игр закрыт явно: <code>StoryGame ≡ {witcher3, cyberpunk2077, dark_souls, doom}</code>. Аксиома AllDifferent нужна, чтобы ризонер мог считать различные игры (ограничение «min 2») и убедиться, что, например, <code>witcher3</code> не совпадает ни с одной из сюжетных игр. У каждого класса и свойства есть аннотация <code>rdfs:comment</code> с указанием соответствующего предиката или правила Prolog.</p>
+<p>Иерархия классов после работы ризонера HermiT показана на рисунке 1 (пунктиром — связи, выведенные ризонером из определений).</p>
+
+<div class="fig">
+<svg width="620" height="250" viewBox="0 0 620 250" xmlns="http://www.w3.org/2000/svg" font-family="Consolas, monospace" font-size="12">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker></defs>
+  <g fill="#fff" stroke="#000">
+    <rect x="260" y="10" width="100" height="26" rx="4"/>
+    <rect x="40" y="80" width="110" height="26" rx="4"/>
+    <rect x="260" y="80" width="100" height="26" rx="4"/>
+    <rect x="460" y="80" width="110" height="26" rx="4"/>
+    <rect x="5" y="150" width="130" height="26" rx="4"/>
+    <rect x="145" y="150" width="120" height="26" rx="4"/>
+    <rect x="275" y="150" width="140" height="26" rx="4"/>
+    <rect x="440" y="150" width="150" height="26" rx="4"/>
+    <rect x="280" y="215" width="130" height="26" rx="4"/>
+    <rect x="145" y="215" width="120" height="26" rx="4"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="310" y="28">owl:Thing</text>
+    <text x="95" y="98">Game</text>
+    <text x="310" y="98">Genre</text>
+    <text x="515" y="98">Country</text>
+    <text x="70" y="168">StoryGame</text>
+    <text x="205" y="168">OpenWorldGame</text>
+    <text x="345" y="168">NoStoryGame</text>
+    <text x="515" y="168">GameDevCountry</text>
+    <text x="345" y="233">CasualGame</text>
+    <text x="205" y="233">OpenWorldRPG</text>
+  </g>
+  <g stroke="#000" fill="none" marker-end="url(#a)">
+    <line x1="95" y1="80" x2="290" y2="36"/>
+    <line x1="310" y1="80" x2="310" y2="36"/>
+    <line x1="515" y1="80" x2="330" y2="36"/>
+    <line x1="70" y1="150" x2="90" y2="106"/>
+    <line x1="205" y1="150" x2="110" y2="106"/>
+    <line x1="345" y1="150" x2="140" y2="106" stroke-dasharray="4 3"/>
+    <line x1="515" y1="150" x2="515" y2="106" stroke-dasharray="4 3"/>
+    <line x1="345" y1="215" x2="345" y2="176" stroke-dasharray="4 3"/>
+    <line x1="205" y1="215" x2="205" y2="176" stroke-dasharray="4 3"/>
+  </g>
+</svg>
+<p class="caption">Рисунок 1 – Иерархия классов онтологии (стрелка: «является подклассом»)</p>
+</div>
+
+<p>Онтология в среде Protege показана на рисунках 2–6: метрики онтологии, выведенная ризонером иерархия классов (у определяемых классов в разделе Equivalent To видно определение, а выведенные факты подсвечены жёлтым), объектные свойства с цепочками свойств и индивиды с выведенными типами и связями.</p>
+<div class="fig"><img src="img/protege_metrics.png" style="width:100%"><p class="caption">Рисунок 2 – Вкладка Active ontology: метрики онтологии (9 классов, 5 объектных свойств, 18 индивидов)</p></div>
+<div class="fig"><img src="img/protege_classes.png" style="width:100%"><p class="caption">Рисунок 3 – Выведенная иерархия классов (Inferred) и определение класса OpenWorldRPG</p></div>
+<div class="fig"><img src="img/protege_properties.png" style="width:100%"><p class="caption">Рисунок 4 – Объектные свойства; свойство makesGenre задано цепочкой countryOf o hasGenre</p></div>
+<div class="fig"><img src="img/protege_witcher3.png" style="width:100%"><p class="caption">Рисунок 5 – Индивид witcher3: утверждённые и выведенные ризонером (жёлтые) типы и свойства</p></div>
+<div class="fig"><img src="img/protege_cdpr.png" style="width:100%"><p class="caption">Рисунок 6 – Индивид poland: выведены тип GameDevCountry и свойство makesGenre rpg</p></div>
+
+<h2>2.3 Тестирование и отладка</h2>
+<p>БЗ загружалась в SWI-Prolog 10 командой <code>swipl games.pl</code>; все запросы из подраздела 3.1 выполнены, ответы совпали с ожидаемыми. При отладке выявлены и учтены особенности: в правиле <code>no_story</code> переменная связывается через <code>game(G)</code> до отрицания (иначе <code>\+</code> с несвязанной переменной даёт неверный результат); в <code>game_dev_country</code> добавлено условие <code>G1 @&lt; G2</code>, чтобы одна страна не выдавалась дважды из-за симметричных пар.</p>
+<p>Онтология открыта в Protege 5.6.9, запущен ризонер HermiT (Reasoner → HermiT → Start reasoner). Онтология непротиворечива (109 аксиом), выведенная иерархия совпала с ожидаемой (рис. 1), индивиды правильно классифицированы. Визуализация выполнена на вкладке OntoGraf (рисунки 7, 8), запросы — на вкладке DL Query (подраздел 3.1).</p>
+<p>На графе OntoGraf узлы-кружки — классы, ромбы — индивиды. Цвет рёбер обозначает тип связи: сплошные фиолетовые — «индивид принадлежит классу», синие — «подкласс», оранжевые пунктирные — свойство hasGenre, жёлтые пунктирные — свойство madeIn.</p>
+<div class="fig"><img src="img/ontograf_all.png" style="width:100%"><p class="caption">Рисунок 7 – Граф всей онтологии в OntoGraf (все классы, индивиды и связи между ними)</p></div>
+<div class="fig"><img src="img/ontograf_witcher3.png" style="width:100%"><p class="caption">Рисунок 8 – Граф связей игры witcher3: жанр rpg, страна poland, классы; раскрыты соседи poland и rpg</p></div>
+
+
+<h1>3 ОЦЕНКА И ИНТЕРПРЕТАЦИЯ РЕЗУЛЬТАТОВ</h1>
+<h2>3.1 Примеры запросов к БЗ и онтологии</h2>
+<p>Результаты выполнения запросов к базе знаний в SWI-Prolog приведены на рисунках 9–12. Нажатие «;» запрашивает следующий ответ, «false» означает, что других ответов нет.</p>
+<div class="fig"><img src="img/prolog1.png" style="width:80%"><p class="caption">Рисунок 9 – Простые запросы к фактам и запросы с переменными</p></div>
+<div class="fig"><img src="img/prolog2.png" style="width:80%"><p class="caption">Рисунок 10 – Запросы с логическими операторами И, ИЛИ, НЕ</p></div>
+<div class="fig"><img src="img/prolog3.png" style="width:80%"><p class="caption">Рисунок 11 – Запросы, использующие правила no_story, open_world_rpg, casual_game</p></div>
+<div class="fig"><img src="img/prolog4.png" style="width:80%"><p class="caption">Рисунок 12 – Запросы, использующие правила country_genre, same_country, game_dev_country, и запрос с findall</p></div>
+<p>Результаты аналогичных запросов к онтологии на вкладке DL Query (с отметкой Instances, при запущенном ризонере HermiT) приведены на рисунках 13–18.</p>
+<div class="fig"><img src="img/dl_and.png" style="width:100%"><p class="caption">Рисунок 13 – DL Query: StoryGame and hasGenre value rpg (логическое И)</p></div>
+<div class="fig"><img src="img/dl_or.png" style="width:100%"><p class="caption">Рисунок 14 – DL Query: hasGenre value puzzle or hasGenre value shooter (логическое ИЛИ)</p></div>
+<div class="fig"><img src="img/dl_single.png" style="width:100%"><p class="caption">Рисунок 15 – DL Query: NoStoryGame (аналог правила no_story с отрицанием)</p></div>
+<div class="fig"><img src="img/dl_friends.png" style="width:100%"><p class="caption">Рисунок 16 – DL Query: CasualGame (аналог правила casual_game)</p></div>
+<div class="fig"><img src="img/dl_studio.png" style="width:100%"><p class="caption">Рисунок 17 – DL Query: Country and makesGenre value rpg (аналог правила country_genre)</p></div>
+<div class="fig"><img src="img/dl_owa.png" style="width:100%"><p class="caption">Рисунок 18 – DL Query: Game and not OpenWorldGame — пустой результат из-за предположения открытого мира</p></div>
+<p>Сравнение ответов БЗ и онтологии на аналогичные запросы приведено в таблице 3.</p>
+<p class="tcap">Таблица 3 – Сравнение запросов к базе знаний и к онтологии</p>
+<table>
+  <tr><th>Тип</th><th>Запрос Prolog</th><th>DL Query (Protege)</th><th>Результат</th></tr>
+  <tr><td>Простой</td><td><code>game(tetris).</code></td><td>— (видно в Types индивида)</td><td>true</td></tr>
+  <tr><td>Простой</td><td><code>made_in(doom, X).</code></td><td><code>countryOf value doom</code></td><td>usa</td></tr>
+  <tr><td>Переменные</td><td><code>has_genre(X, rpg).</code></td><td><code>hasGenre value rpg</code></td><td>witcher3, cyberpunk2077, dark_souls</td></tr>
+  <tr><td>Переменные</td><td><code>made_in(X, poland).</code></td><td><code>madeIn value poland</code></td><td>witcher3, cyberpunk2077</td></tr>
+  <tr><td>И</td><td><code>has_story(X), has_genre(X, rpg).</code></td><td><code>StoryGame and hasGenre value rpg</code></td><td>witcher3, cyberpunk2077, dark_souls</td></tr>
+  <tr><td>ИЛИ</td><td><code>has_genre(X,puzzle) ; has_genre(X,shooter).</code></td><td><code>hasGenre value puzzle or hasGenre value shooter</code></td><td>tetris, doom</td></tr>
+  <tr><td>НЕ (правило)</td><td><code>no_story(X).</code></td><td><code>NoStoryGame</code></td><td>minecraft, fifa23, tetris</td></tr>
+  <tr><td>Правило</td><td><code>open_world_rpg(X).</code></td><td><code>OpenWorldRPG</code></td><td>witcher3, cyberpunk2077</td></tr>
+  <tr><td>Правило (И+ИЛИ)</td><td><code>casual_game(X).</code></td><td><code>CasualGame</code></td><td>minecraft, tetris</td></tr>
+  <tr><td>Правило</td><td><code>country_genre(C, rpg).</code></td><td><code>Country and makesGenre value rpg</code></td><td>poland, japan</td></tr>
+  <tr><td>Правило</td><td><code>same_country(witcher3, X).</code></td><td><code>sameCountryAs value witcher3</code></td><td>Prolog: cyberpunk2077; OWL: cyberpunk2077, witcher3</td></tr>
+  <tr><td>Правило над правилом</td><td><code>game_dev_country(C).</code></td><td><code>GameDevCountry</code></td><td>poland</td></tr>
+  <tr><td>НЕ (без закрытия)</td><td><code>game(X), \+ open_world(X).</code></td><td><code>Game and not OpenWorldGame</code></td><td>Prolog: dark_souls, fifa23, tetris, doom; OWL: пусто</td></tr>
+</table>
+<p><b>Сравнение реализаций.</b> На позитивных запросах (И, ИЛИ, переменные, правила без отрицания) обе системы дают одинаковые ответы. Различия проявляются в трёх местах:</p>
+<ol>
+  <li><b>Отрицание.</b> Prolog считает <code>\+ open_world(dark_souls)</code> истинным, потому что факта нет (замкнутый мир). OWL на запрос <code>Game and not OpenWorldGame</code> отвечает пустым множеством: из отсутствия утверждения не следует его ложность (открытый мир). Для <code>NoStoryGame</code> это решено явным перечислением сюжетных игр и аксиомой AllDifferent.</li>
+  <li><b>Неравенство.</b> В Prolog правило <code>same_country</code> содержит <code>G1 \= G2</code>; в цепочке свойств OWL такого условия выразить нельзя, поэтому игра оказывается «из той же страны», что и она сама.</li>
+  <li><b>Повторы.</b> Prolog возвращает ответ на каждый вариант доказательства (<code>country_genre(C, rpg)</code> выдаёт <code>poland</code> дважды), ризонер OWL возвращает множество индивидов без повторов.</li>
+</ol>
+<p>Также в Prolog правило — это процедура, вызываемая при запросе, а в OWL определение класса — аксиома, по которой ризонер заранее классифицирует все индивиды и строит иерархию (например, сам выводит, что <code>OpenWorldRPG</code> — подкласс <code>OpenWorldGame</code>, а <code>CasualGame</code> — подкласс <code>NoStoryGame</code>).</p>
+
+<h2>3.2 Соответствие требованиям</h2>
+<p>Все требования задания выполнены: БЗ содержит 25 одноаргументных фактов, 14 двухаргументных и 6 правил, использующих операции И, ИЛИ, НЕ и вызов одного правила из другого; продемонстрированы простые запросы, запросы с переменными, составные запросы и запросы через правила; код прокомментирован. Онтология содержит иерархию из 9 классов, 5 объектных свойств и 18 индивидов, все предикаты и правила Prolog переведены в элементы OWL, онтология непротиворечива, визуализирована и протестирована запросами DL Query.</p>
+
+<h2>3.3 Интерпретация и возможности развития</h2>
+<p>Система корректно отвечает на вопросы выбора игры: любителям сюжета рекомендуются witcher3, cyberpunk2077, dark_souls и doom, тем, кто хочет просто расслабиться, — minecraft и tetris. Возможные направления развития:</p>
+<ul>
+  <li>добавить числовые атрибуты (год выхода, рейтинг, возрастное ограничение) — в Prolog как факты с числом, в OWL как свойства данных — и правила с порогами;</li>
+  <li>добавить профили игроков с предпочтениями и правило подбора игры под конкретного игрока;</li>
+  <li>использовать правила SWRL в Protege для выражения условий, которые не выражаются стандартными аксиомами OWL;</li>
+  <li>загружать онтологию в Prolog через библиотеку <code>semweb</code> SWI-Prolog и объединить оба подхода в одной системе.</li>
+</ul>
+
+<h1>ЗАКЛЮЧЕНИЕ</h1>
+<p>В ходе работы создана база знаний о видеоиграх на Prolog и построенная по ней онтология в Protege. Prolog показал себя удобным инструментом для быстрого описания фактов и гибких правил вывода с отрицанием, неравенством и произвольными вычислениями; его преимущество — простота и выразительность правил. Онтология OWL даёт стандартизованное, переиспользуемое описание понятий с явной иерархией классов, автоматической проверкой непротиворечивости и классификацией объектов ризонером, а также наглядную визуализацию; её особенность — работа в открытом мире, которую нужно учитывать при моделировании отрицания.</p>
+<p>Разработанная система может служить основой рекомендательного сервиса или экспертной системы выбора игр, каталога игровой библиотеки, а сам подход — для построения СППР в любой предметной области, где важно явно хранить знания и объяснимо получать из них выводы.</p>
+
+</body>
+</html>
