@@ -110,3 +110,25 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+uint64
+sys_pgpte(void)
+{
+  uint64 va;
+  pte_t *pte;
+
+  argaddr(0, &va);
+  if (va >= MAXVA)
+    return 0;
+  pte = walk(myproc()->pagetable, va, 0);
+  if (pte == 0)
+    return 0;
+  return *pte;
+}
+
+uint64
+sys_vmprint(void)
+{
+  vmprint(myproc()->pagetable);
+  return 0;
+}

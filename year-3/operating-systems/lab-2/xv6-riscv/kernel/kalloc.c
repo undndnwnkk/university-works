@@ -23,11 +23,110 @@ struct {
   struct run *freelist;
 } kmem;
 
+struct chunk {
+  struct run *freelist;
+  int nfree;
+  int split;
+};
+
+struct {
+  struct spinlock lock;
+  struct run *freelist;
+  struct chunk chunks[NSUPERPAGES];
+} superkmem;
+
+static struct chunk *
+getchunk(void *pa)
+{
+  return &superkmem.chunks[((uint64)pa - SUPERBASE) / SUPERPGSIZE];
+}
+
+static void
+pushpage(struct chunk *c, void *pa)
+{
+  struct run *r = (struct run *)pa;
+
+  r->next = c->freelist;
+  c->freelist = r;
+  c->nfree++;
+}
+
+static void
+splitsuperpage(void)
+{
+  char *mem = (char *)superkmem.freelist;
+  struct chunk *c;
+
+  if (mem == 0)
+    return;
+  superkmem.freelist = superkmem.freelist->next;
+  c = getchunk(mem);
+  c->split = 1;
+  c->freelist = 0;
+  c->nfree = 0;
+  for (char *p = mem; p < mem + SUPERPGSIZE; p += PGSIZE)
+    pushpage(c, p);
+}
+
+static struct run *
+popsplitpage(void)
+{
+  for (int i = 0; i < NSUPERPAGES; i++) {
+    struct chunk *c = &superkmem.chunks[i];
+    if (c->split && c->freelist) {
+      struct run *r = c->freelist;
+      c->freelist = r->next;
+      c->nfree--;
+      return r;
+    }
+  }
+  return 0;
+}
+
+static void *
+kallocfromsuper(void)
+{
+  struct run *r;
+
+  acquire(&superkmem.lock);
+  r = popsplitpage();
+  if (r == 0) {
+    splitsuperpage();
+    r = popsplitpage();
+  }
+  release(&superkmem.lock);
+  return (void *)r;
+}
+
+static void
+kfreetosuper(void *pa)
+{
+  struct chunk *c = getchunk(pa);
+  struct run *r;
+
+  acquire(&superkmem.lock);
+  pushpage(c, pa);
+  if (c->nfree == SUPERPGSIZE / PGSIZE) {
+    c->split = 0;
+    c->freelist = 0;
+    c->nfree = 0;
+    r = (struct run *)SUPERPGROUNDDOWN((uint64)pa);
+    r->next = superkmem.freelist;
+    superkmem.freelist = r;
+  }
+  release(&superkmem.lock);
+}
+
 void
 kinit()
 {
+  uint64 p;
+
   initlock(&kmem.lock, "kmem");
-  freerange(end, (void *)PHYSTOP);
+  initlock(&superkmem.lock, "superkmem");
+  freerange(end, (void *)SUPERBASE);
+  for (p = SUPERBASE; p < PHYSTOP; p += SUPERPGSIZE)
+    superfree((void *)p);
 }
 
 void
@@ -54,6 +153,11 @@ kfree(void *pa)
   // Fill with junk to catch dangling refs.
   memset(pa, 1, PGSIZE);
 
+  if ((uint64)pa >= SUPERBASE) {
+    kfreetosuper(pa);
+    return;
+  }
+
   r = (struct run *)pa;
 
   acquire(&kmem.lock);
@@ -76,7 +180,45 @@ kalloc(void)
     kmem.freelist = r->next;
   release(&kmem.lock);
 
+  if (r == 0)
+    r = kallocfromsuper();
+
   if (r)
     memset((char *)r, 5, PGSIZE); // fill with junk
+  return (void *)r;
+}
+
+void
+superfree(void *pa)
+{
+  struct run *r;
+
+  if (((uint64)pa % SUPERPGSIZE) != 0 || (uint64)pa < SUPERBASE ||
+      (uint64)pa >= PHYSTOP)
+    panic("superfree");
+
+  memset(pa, 1, SUPERPGSIZE);
+
+  r = (struct run *)pa;
+
+  acquire(&superkmem.lock);
+  r->next = superkmem.freelist;
+  superkmem.freelist = r;
+  release(&superkmem.lock);
+}
+
+void *
+superalloc(void)
+{
+  struct run *r;
+
+  acquire(&superkmem.lock);
+  r = superkmem.freelist;
+  if (r)
+    superkmem.freelist = r->next;
+  release(&superkmem.lock);
+
+  if (r)
+    memset((char *)r, 5, SUPERPGSIZE);
   return (void *)r;
 }
