@@ -73,7 +73,7 @@ Labs 2 and 3 are built on the course fork [secs-dev/xv6-riscv](https://github.co
 
 [labs-1-3](year-3/information-systems/labs-1-3) is one web application for managing routes that grew over three labs:
 
-1. CRUD for routes and locations, live updates over WebSocket, Flyway migrations.
+1. CRUD for routes and locations, live updates over WebSocket, Flyway migrations. See the [lab 1 report](year-3/information-systems/labs-1-3/docs/lab1-report.pdf).
 2. Bulk import from JSON in a single transaction, import history, authentication, protection against concurrent edits (tested with JMeter).
 3. HikariCP connection pool, Ehcache as a second-level JPA cache, imported files stored in MinIO consistently with the database. See the [lab 3 report](year-3/information-systems/labs-1-3/docs/lab3-report.md).
 
